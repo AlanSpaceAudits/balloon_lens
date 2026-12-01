@@ -37,6 +37,7 @@ th,td{border:1px solid var(--line);padding:5px 10px;text-align:right;white-space
 thead th{background:var(--panel);text-align:center}
 tbody th{text-align:left;font-weight:500}
 td.nm{text-align:center;color:var(--dim)}
+blockquote{margin:12px 0;padding:8px 16px;border-left:3px solid var(--line);color:var(--dim);max-width:78ch}
 pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:.88rem}
 @media(max-width:760px){.thumbs{grid-template-columns:repeat(5,1fr)}}
 </style>
@@ -133,14 +134,55 @@ pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;
 <p>The burst is at about 2:01:00. The rows at 2:00:34 and earlier are the ascent, and 2:05:04 is the descent.</p>
 <p>Reference values. For a plane, the vanishing line is a great circle, dip 0°. For a sphere of radius 6371 km seen from height h, the geometric dip of the surface horizon is arccos(R / (R + h)). The context video gives the burst altitude as 114,800 ft (35.0 km), for which this is 5.99°.</p>
 
-<h2>7. Table edge test</h2>
+<h2>7. Width of the brightness band</h2>
+<p>The same columns give the angular width of the change from dark sky to the bright band. For each column the elevation above the fitted circle was taken at 10 %, 50 % and 90 % of the way from the sky level to the peak, and at the peak. The value listed is the median over the columns and over 24 frames.</p>
+<div class="tw"><table>
+<thead>
+<tr><th rowspan="2">Flight time</th><th colspan="2">Camera A width (°)</th><th colspan="2">Camera B width (°)</th></tr>
+<tr><th>10 % to 90 %</th><th>50 % to peak</th><th>10 % to 90 %</th><th>50 % to peak</th></tr>
+</thead>
+<tbody>
+<tr><th>0:10:04</th><td colspan=2 class=nm>not measured</td><td colspan=2 class=nm>not measured</td></tr>
+<tr><th>0:25:04</th><td colspan=2 class=nm>not measured</td><td colspan=2 class=nm>not measured</td></tr>
+<tr><th>0:45:04</th><td>13.7</td><td>4.7</td><td>15.7</td><td>4.6</td></tr>
+<tr><th>1:00:04</th><td>15.3</td><td>4.6</td><td>17.3</td><td>4.5</td></tr>
+<tr><th>1:15:04</th><td>7.7</td><td>2.7</td><td>13.0</td><td>3.3</td></tr>
+<tr><th>1:30:04</th><td>7.0</td><td>2.6</td><td>11.0</td><td>2.9</td></tr>
+<tr><th>1:45:04</th><td>6.0</td><td>2.3</td><td>9.2</td><td>2.6</td></tr>
+<tr><th>1:55:04</th><td>6.4</td><td>2.6</td><td>7.5</td><td>2.6</td></tr>
+<tr><th>2:00:34</th><td>26.1</td><td>2.3</td><td>5.8</td><td>2.1</td></tr>
+<tr><th>2:05:04</th><td colspan=2 class=nm>not measured</td><td>10.6</td><td>3.0</td></tr>
+</tbody></table></div>
+<p>In the camera A clip at 2:00:34 the sun glare raises the sky level across the frame, and the 10 % point moves up with it.</p>
+
+<h2>8. Table edge test</h2>
 <p>Before launch, the context video shows camera A's view of a folding table edge (1:17 to 1:26). In the frame at 1:20 the lower edge of the right table half was measured over 876 px (at 1920 px frame width). Its departure from a straight line is 1.2 px. The other edge sections in that test have shadows and objects across them and were not measured.</p>
 
-<h2>8. Files</h2>
+<h2>9. Author's Opinion &amp; Analysis</h2>
+<p>Sections 1 to 8 are measurement. This section is the author's reading of it.</p>
+<p><b>The footage does not show the shape of the Earth.</b> The lens correction answers one question only: the curve in the image is in the scene and not in the lens. It does not tell us what the curve is the edge of.</p>
+<p><b>The edge is a band of contrast reduction, not a surface.</b> There is no hard line in these frames. There is a dark sky, a white band, and the ground under it. Bohren and Fraser (1986) give the cause:</p>
+<blockquote>"At altitudes greater than a few kilometers the horizon is indistinct because of contrast reduction, even on extraordinarily clear days. An airplane passenger flying over an ocean cannot point to the apparent boundary between earth and sky and confidently proclaim its distance. To determine the distance to the horizon to within 10% requires knowing its angular position to within a few minutes of arc. This is unattainable in a realistic atmosphere, even one that is very clean."</blockquote>
+<p>Air scatters sunlight into every line of sight. The contrast of a distant object against the horizon sky falls as C = −exp(−τ), where τ is the optical thickness of the path, and the object is lost when τ reaches −ln(0.02) = 3.9. The same paper gives the result for the clearest air possible:</p>
+<blockquote>"On a clear day you cannot see forever, even on a flat earth: 330 km is the greatest distance at which an object can be seen against the horizon sky on the clearest possible day at sea level, assuming a contrast threshold of 2%."</blockquote>
+<p><b>A limit of vision in all directions is a circle.</b> If sight ends at a distance D in every direction, the edge of what can be seen is a circle around the observer. From a height h above a plane, that circle is below eye level by the angle arctan(h / D). In a corrected image it is a curved edge with a dip, the same kind of curve that the sphere gives. The white band is what both models predict.</p>
+<ul>
+<li>Sphere, R = 6371 km, h = 35.0 km: geometric dip 5.99°.</li>
+<li>Plane, h = 35.0 km, D = 330 km (the Bohren and Fraser clear-air figure, which is for a path at sea level): dip 6.05°.</li>
+<li>Plane, h = 35.0 km, measured dip 3.5°: D = 572 km.</li>
+</ul>
+<p><b>The two lenses agree, and that does not separate the models.</b> Camera A and camera B give the same dip after correction. That is a good check of the lens work. It shows that both cameras see the same band. Optics on a plane predicts the same band, so the agreement cannot falsify either model.</p>
+<p><b>The band is as wide as the quantity under test.</b> At the top of the flight the change from dark sky to the peak of the band covers about 6° to 9° (section 7). The predicted geometric dip is 5.99°. The measured dip is 3.4° to 3.6° and moves by about 1° up or down with the brightness level chosen (section 6). At the lowest level it is negative for the first half of the ascent. The position of the edge inside the band is a choice made by the detector or by the eye.</p>
+<p><b>What a real test needs.</b> To quantify anything, we need measured angles and the growth of the dip with altitude. On a sphere the dip grows with the square root of the altitude. With a limit of vision it grows as arctan(h / D), and D changes with the air along the path. That test needs a hard edge whose angle can be read to a few minutes of arc, and an altitude for every frame. Contrast reduction removes the hard edge. This footage has a diffuse band and two stated altitudes.</p>
+<p><b>Conclusion.</b> A camera on a balloon, corrected or not, records a band of contrast reduction. That band cannot give a definitive answer on shape.</p>
+<p class="sub">Bohren, C. F., &amp; Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? <i>American Journal of Physics</i>, 54(3), 222-227.</p>
+
+<h2>10. Files</h2>
 <pre>lens.py           lens model, pixel to ray, remap tables
 calib.py          rotation-only self-calibration   -> calib_A.json, calib_B.json
 process.py        correction, stills, clips, horizon measurement -> results_*.json
 table_check.py    table edge measurement           -> table_check.json
+band.py           width of the brightness band     -> band.json
 build_report.py   builds this page</pre>
 </main>
 <script>

@@ -76,53 +76,58 @@ def measure(bgr, cam, P):
                 span=span, pts=pts[keep], n=n, c=c)
 
 
-out = []
-for cam in "AB":
-    cal = json.load(open(f"calib_{cam}.json"))
-    P = (cal["f"], cal["k1"], cal["k2"])
-    f_out = F_OUT[cam] or cal["f"]
-    mx, my = undistort_maps(*P, f_out)
-    for t in TIMES:
-        name = f"{cam}_{t:04d}"
-        cap = cv2.VideoCapture(f"seg/{name}.mp4")
-        enc = None if MEASURE_ONLY else subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
-             "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
-             "-movflags", "+faststart", f"site/clips/{name}_corrected.mp4"], stdin=subprocess.PIPE)
-        dips, i, still = [], 0, None
-        while True:
-            ok, fr = cap.read()
-            if not ok:
-                break
-            und = None
+def main():
+    out = []
+    for cam in "AB":
+        cal = json.load(open(f"calib_{cam}.json"))
+        P = (cal["f"], cal["k1"], cal["k2"])
+        f_out = F_OUT[cam] or cal["f"]
+        mx, my = undistort_maps(*P, f_out)
+        for t in TIMES:
+            name = f"{cam}_{t:04d}"
+            cap = cv2.VideoCapture(f"seg/{name}.mp4")
+            enc = None if MEASURE_ONLY else subprocess.Popen(
+                ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
+                 "-r", "24", "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+                 "-movflags", "+faststart", f"site/clips/{name}_corrected.mp4"], stdin=subprocess.PIPE)
+            dips, i, still = [], 0, None
+            while True:
+                ok, fr = cap.read()
+                if not ok:
+                    break
+                und = None
+                if not MEASURE_ONLY:
+                    und = cv2.remap(fr, mx, my, cv2.INTER_LANCZOS4)
+                    enc.stdin.write(und.tobytes())
+                if i % 8 == 0 or i == STILL:
+                    m = measure(fr, cam, P)
+                    if m:
+                        dips.append(m["dip"])
+                    if i == STILL:
+                        still = (fr, und, m)
+                i += 1
+            fr, und, m = still
             if not MEASURE_ONLY:
-                und = cv2.remap(fr, mx, my, cv2.INTER_LANCZOS4)
-                enc.stdin.write(und.tobytes())
-            if i % 8 == 0 or i == STILL:
-                m = measure(fr, cam, P)
-                if m:
-                    dips.append(m["dip"])
-                if i == STILL:
-                    still = (fr, und, m)
-            i += 1
-        fr, und, m = still
-        if not MEASURE_ONLY:
-            enc.stdin.close(); enc.wait()
-            cv2.imwrite(f"site/img/{name}_before.jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 88])
-            cv2.imwrite(f"site/img/{name}_after.jpg", und, [cv2.IMWRITE_JPEG_QUALITY, 88])
-        dbg = fr.copy()
-        if m:
-            for x, y in m["pts"]:
-                cv2.circle(dbg, (int(x), int(round(y))), 2, (0, 0, 255), -1)
-        cv2.imwrite(f"debug/{name}_edge.jpg", dbg, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        src_t = t + (OFFSET_B if cam == "B" else 0)
-        row = dict(name=name, cam=cam, flight_s=t, video_s=src_t + 4,
-                   n_frames=len(dips),
-                   dip_med=float(np.median(dips)) if dips else None,
-                   dip_iqr=float(np.subtract(*np.percentile(dips, [75, 25]))) if dips else None,
-                   dip_still=float(m["dip"]) if m else None,
-                   rms_arcmin=m["rms_arcmin"] if m else None,
-                   span=float(m["span"]) if m else None)
-        out.append(row)
-        print(row, flush=True)
-json.dump(out, open(f"results_{FRAC}.json", "w"), indent=1)
+                enc.stdin.close(); enc.wait()
+                cv2.imwrite(f"site/img/{name}_before.jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 88])
+                cv2.imwrite(f"site/img/{name}_after.jpg", und, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            dbg = fr.copy()
+            if m:
+                for x, y in m["pts"]:
+                    cv2.circle(dbg, (int(x), int(round(y))), 2, (0, 0, 255), -1)
+            cv2.imwrite(f"debug/{name}_edge.jpg", dbg, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            src_t = t + (OFFSET_B if cam == "B" else 0)
+            row = dict(name=name, cam=cam, flight_s=t, video_s=src_t + 4,
+                       n_frames=len(dips),
+                       dip_med=float(np.median(dips)) if dips else None,
+                       dip_iqr=float(np.subtract(*np.percentile(dips, [75, 25]))) if dips else None,
+                       dip_still=float(m["dip"]) if m else None,
+                       rms_arcmin=m["rms_arcmin"] if m else None,
+                       span=float(m["span"]) if m else None)
+            out.append(row)
+            print(row, flush=True)
+    json.dump(out, open(f"results_{FRAC}.json", "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

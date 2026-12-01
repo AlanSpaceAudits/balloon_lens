@@ -32,8 +32,12 @@ cal = lambda c: (f"<td>{c['f']:.1f} ± {c['sd'][0]:.1f}</td><td>{c['k1']:+.4f}</
                  f"<td>{c['hfov']:.2f}°</td><td>{c['vfov']:.2f}°</td><td>{c['dfov']:.2f}°</td>"
                  f"<td>{c['pairs']}</td><td>{c['rms_px']:.2f}</td>")
 
+BD = json.load(open("band.json"))
+bc = lambda r: (f"<td>{r['w10_90']:.1f}</td><td>{r['w50_peak']:.1f}</td>" if "w10_90" in r else "<td colspan=2 class=nm>not measured</td>")
+band = "".join(f"<tr><th>{segs[i]['flight']}</th>{bc(BD[i])}{bc(BD[i+10])}</tr>\n" for i in range(10))
+d330 = math.degrees(math.atan(h / 330)); d35 = h / math.tan(math.radians(3.5))
 html = open("report_template.html").read()
-for k, v in dict(SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
+for k, v in dict(BAND=band, D330=f"{d330:.2f}", D35=f"{d35:.0f}", SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
                  TSAG=f"{abs(T['sagitta_px']):.1f}", TLEN=str(T["length_px"]), VID=VID).items():
     html = html.replace("{{" + k + "}}", v)
 assert "{{" not in html
