@@ -295,7 +295,7 @@ def thumb_png():
     d.line([(x, top), (x, pk)], fill=GOLD, width=10)
     for yy in (top, pk): d.line([(x - 34, yy), (x + 34, yy)], fill=GOLD, width=10)
     fb = lambda s: ImageFont.truetype(BEBAS, s)
-    d.text((x - 56, (top + pk) // 2), f"{deg:.0f}° BAND OF HAZE", font=fb(96), fill=GOLD, anchor='rm', stroke_width=6, stroke_fill=(0, 0, 0))
+    d.text((x - 56, pk + 80), f"{deg:.0f}° BAND OF HAZE", font=fb(96), fill=GOLD, anchor='rm', stroke_width=6, stroke_fill=(0, 0, 0))
     d.text((90, 60), "THE CURVE IS REAL.", font=fb(250), fill=(255, 255, 255), stroke_width=8, stroke_fill=(0, 0, 0))
     d.text((90, 290), "THE PROOF ISN'T.", font=fb(250), fill=GOLD, stroke_width=8, stroke_fill=(0, 0, 0))
     lg = Image.open(LOGO).convert('RGBA'); lg = lg.resize((230, int(230 * lg.height / lg.width)))
