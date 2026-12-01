@@ -37,6 +37,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
+FADE = True      # False in the narrated build: scenes crossfade instead of dipping to black
+
+
+def fd(T, d=0.4):
+    return f",fade=t=in:st=0:d={d},fade=t=out:st={T - d}:d={d}" if FADE else ''
+
+
+def pp(path):
+    """Forward-then-reverse copy of a short clip, so it can loop without a jump."""
+    o = os.path.join(OUT, 'pp_' + os.path.basename(path))
+    if not os.path.exists(o):
+        run('-i', path, '-filter_complex', '[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1', '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', o)
+    return o
+
+
 def ts(s):
     cs = round(s * 100); return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
 
@@ -100,7 +115,7 @@ def card(name, T, lines):
 
 def still(name, png, caps, tag=WM + ': analysis'):
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', tag)
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps if x) + ev(0, T, 'TagC', tag)
     run('-loop', '1', '-framerate', str(FPS), '-i', os.path.join(ROOT, 'site', 'img', png), *SILENCE,
         '-vf', f"scale=w=1840:h=760:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:90+(760-ih)/2:color={BG},"
                f"setsar=1,ass={ass(name, text)}", '-t', str(T), *ENC, part(name))
@@ -109,10 +124,11 @@ def still(name, png, caps, tag=WM + ': analysis'):
 def wipe(name, seg, caps):
     """Moving split: left of the line is the upload, right is the corrected frame."""
     T = caps[-1][1]
-    p = f"W*(0.5+0.36*sin(2*PI*T/{T}))"
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', WM + ': analysis')
+    p = f"W*(0.5+0.36*sin(2*PI*T/{T / max(1, round(T / 9))}))"
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps if x) + ev(0, T, 'TagC', WM + ': analysis')
     text += ev(0, T, 'Lab', '{\\an7\\pos(40,110)}As uploaded') + ev(0, T, 'Lab', '{\\an9\\pos(1880,110)}Lens corrected')
-    run('-i', os.path.join(ROOT, 'seg', seg + '.mp4'), '-i', os.path.join(ROOT, 'site', 'clips', seg + '_corrected.mp4'), *SILENCE,
+    run('-stream_loop', '-1', '-i', pp(os.path.join(ROOT, 'seg', seg + '.mp4')),
+        '-stream_loop', '-1', '-i', pp(os.path.join(ROOT, 'site', 'clips', seg + '_corrected.mp4')), *SILENCE,
         '-filter_complex', f"[0:v]fps={FPS},format=gbrp[a];[1:v]fps={FPS},format=gbrp[b];"
                            f"[a][b]blend=all_expr='if(lt(abs(X-{p}),2),255,if(gt(X,{p}),B,A))',format=yuv420p,setsar=1,ass={ass(name, text)}[v]",
         '-map', '[v]', '-map', '2:a', '-t', str(T), *ENC, part(name))
@@ -120,13 +136,13 @@ def wipe(name, seg, caps):
 
 def pair(name, left, right, caps):
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', '{\\an9\\pos(1900,14)}' + WM + ': analysis')
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps if x) + ev(0, T, 'TagC', '{\\an9\\pos(1900,14)}' + WM + ': analysis')
     for x, cam in ((20, 'A'), (976, 'B')):
         text += ev(0, T, 'Lab', f'{{\\an7\\pos({x},14)}}Camera {cam}, as uploaded') + ev(0, T, 'Lab', f'{{\\an7\\pos({x},555)}}Camera {cam}, lens corrected')
     u = lambda s: os.path.join(ROOT, 'seg', s + '.mp4')
     c = lambda s: os.path.join(ROOT, 'site', 'clips', s + '_corrected.mp4')
     sc = ''.join(f"[{i}:v]fps={FPS},scale=944:531[p{i}];" for i in range(4))
-    run('-i', u(left), '-i', u(right), '-i', c(left), '-i', c(right), *SILENCE,
+    run(*[y for f in (u(left), u(right), c(left), c(right)) for y in ('-stream_loop', '-1', '-i', pp(f))], *SILENCE,
         '-filter_complex', sc + f"color=c={BG}:s=1920x1080:r={FPS}[bg];[bg][p0]overlay=10:4[x0];[x0][p1]overlay=966:4[x1];"
                            f"[x1][p2]overlay=10:545[x2];[x2][p3]overlay=966:545:shortest=1,setsar=1,ass={ass(name, text)}[v]",
         '-map', '[v]', '-map', '4:a', '-t', str(T), *ENC, part(name))
@@ -154,20 +170,21 @@ def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
     y0 = max(0, min(im.shape[0] - ch, yc - ch // 2)); im = im[y0:y0 + ch]
     png = os.path.join(OUT, name + '.png'); cv2.imwrite(png, im)
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', WM + ': source page')
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps if x) + ev(0, T, 'TagC', WM + ': source page')
     text += ev(0, T, 'Src', '{\\an9\\pos(1890,34)}' + (cite or GAUSS.split(' Princeton')[0]) + f' p. {page_no}.')
     run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
         '-vf', f"scale=w=1700:h=730:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:85+(730-ih)/2:color={BG},"
                f"setsar=1,ass={ass(name, text)}", '-t', str(T), *ENC, part(name))
 
 
-def own_clip(name, a, b):
+def own_clip(name, a, b, T=None):
     """Excerpt of an earlier ACRG video, with its own captions and audio."""
-    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1900,16)\\fs24}' + WM + ': from ACRG, "Four Peaks Across the Sea"')
-    run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS,
-        '-filter_complex', f"[0:v:0]scale=1920:1080,setsar=1,fps={FPS},ass={ass(name, text)},"
-                           f"fade=t=in:st=0:d=0.3,fade=t=out:st={b - a - 0.3}:d=0.3[v]",
-        '-map', '[v]', '-map', '0:a:0', '-t', str(b - a), *ENC, part(name))
+    T = T or b - a                                  # T retimes the excerpt to the narration
+    text = ev(0, T, 'TagC', '{\\an9\\pos(1900,16)\\fs24}' + WM + ': from ACRG, "Four Peaks Across the Sea"')
+    run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS, *SILENCE,
+        '-filter_complex', f"[0:v:0]setpts=(PTS-STARTPTS)*{T / (b - a)},scale=1920:1080,setsar=1,fps={FPS},tpad=stop_mode=clone:stop_duration=2,"
+                           f"ass={ass(name, text)}{fd(T, 0.3)}[v]",
+        '-map', '[v]', '-map', '1:a', '-t', str(T), *ENC, part(name))
 
 
 # ---- title art: thumbnail and section slides (PIL)
@@ -276,7 +293,7 @@ def slide(name, T, bg, kicker, title, sub='', maxw=1150):
     b, t = slide_art(name, bg, kicker, title, sub, maxw); n = int(T * FPS)
     run('-loop', '1', '-framerate', str(FPS), '-i', b, '-loop', '1', '-framerate', str(FPS), '-i', t, *SILENCE,
         '-filter_complex', f"[0:v]scale=3840:2160,zoompan=z='1+0.06*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps={FPS}[b];"
-                           f"[b][1:v]overlay=0:0,setsar=1,ass={ass(name, ev(0, T, 'TagC', WM))},fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4[v]",
+                           f"[b][1:v]overlay=0:0,setsar=1,ass={ass(name, ev(0, T, 'TagC', WM))}{fd(T)}[v]",
         '-map', '[v]', '-map', '2:a', '-t', str(T), *ENC, part(name))
 
 
@@ -325,13 +342,13 @@ def title_card(name, T):
     d.text((x + 2, 710), "Aether Cosmology Research Group", font=ImageFont.truetype(ROB, 32), fill=(150, 158, 168))
     p = os.path.join(OUT, name + '.png'); im.save(p)
     run('-loop', '1', '-framerate', str(FPS), '-i', p, *SILENCE,
-        '-vf', f"setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4", '-t', str(T), *ENC, part(name))
+        '-vf', f"setsar=1{fd(T)}", '-t', str(T), *ENC, part(name))
 
 
 def image_part(name, T, png):
     """A finished 1920x1080 card, faded in and out."""
     run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
-        '-vf', f"scale=1920:1080,setsar=1,fade=t=in:st=0:d=0.5,fade=t=out:st={T - 0.6}:d=0.6", '-t', str(T), *ENC, part(name))
+        '-vf', f"scale=1920:1080,setsar=1{fd(T, 0.5)}", '-t', str(T), *ENC, part(name))
 
 
 def head(name, title, sub=''):
