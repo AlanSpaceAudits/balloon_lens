@@ -246,7 +246,7 @@ def fit_lines(d, text, path, size, maxw):
     return f, lines + [cur]
 
 
-def slide_art(name, bg, kicker, title, sub=''):
+def slide_art(name, bg, kicker, title, sub='', maxw=1150):
     """Background png and transparent text png for a section slide."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFont
     im = BGS[bg]() if bg in BGS else cover(Image.open(IMG(bg))); dark = bg not in ('circle',)
@@ -256,22 +256,22 @@ def slide_art(name, bg, kicker, title, sub=''):
         im = Image.composite(im, Image.new('RGB', im.size, (6, 9, 14)), shade.point(lambda v: 60 + v * 195 // 255))
     b = os.path.join(OUT, name + '_bg.png'); im.save(b)
     tx = Image.new('RGBA', (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(tx)
-    f, lines = fit_lines(d, title.upper(), BEBAS, 170, 1150 if bg != 'circle' else 760)
-    fs = ImageFont.truetype(ROB, 46); h = 60 + 30 + 160 * len(lines) + 68 * len(sub.split('\n')) * bool(sub)
+    f, lines = fit_lines(d, title.upper(), BEBAS, 170, maxw if bg != 'circle' else 760)
+    fs = ImageFont.truetype(ROB, 46); h = 60 + 30 + 160 * len(lines) + (30 + 68 * len(sub.split('\n'))) * bool(sub)
     y = (1080 - h) // 2
     d.text((120, y), kicker.upper(), font=ImageFont.truetype(RCB, 50), fill=TEAL); y += 72
     d.rectangle([120, y, 300, y + 8], fill=TEAL); y += 30
     for ln in lines:
         d.text((120, y), ln, font=f, fill=(255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0)); y += 160
     if sub:
-        d.multiline_text((122, y + 14), sub, font=fs, fill=(225, 230, 236), spacing=20, stroke_width=2, stroke_fill=(0, 0, 0))
+        d.multiline_text((122, y + 44), sub, font=fs, fill=(225, 230, 236), spacing=20, stroke_width=2, stroke_fill=(0, 0, 0))
     t = os.path.join(OUT, name + '_tx.png'); tx.save(t)
     return b, t
 
 
-def slide(name, T, bg, kicker, title, sub=''):
+def slide(name, T, bg, kicker, title, sub='', maxw=1150):
     """Section slide: slow push-in on the background, text fixed."""
-    b, t = slide_art(name, bg, kicker, title, sub); n = int(T * FPS)
+    b, t = slide_art(name, bg, kicker, title, sub, maxw); n = int(T * FPS)
     run('-loop', '1', '-framerate', str(FPS), '-i', b, '-loop', '1', '-framerate', str(FPS), '-i', t, *SILENCE,
         '-filter_complex', f"[0:v]scale=3840:2160,zoompan=z='1+0.06*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps={FPS}[b];"
                            f"[b][1:v]overlay=0:0,setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4[v]",
@@ -399,7 +399,7 @@ def main():
                           ('Card2', "\\N\\NAn edge whose angle can be read to a few minutes of arc.\\N\\NAn altitude for every frame.\\N\\N"
                                     "The growth of the dip with altitude.\\N\\N{\\c&HFFFFFF&\\b1}This footage has a band about 6° wide and two stated altitudes.")])
     add(slide, 'r2l', 9, 'B_6900_after.jpg', 'Review of claim 2', 'Claim 2 does not hold',
-        'The curve is the edge of a band of contrast reduction.\nThe band does not show which surface is under it.')
+        'The curve is the edge of a band of contrast reduction.\nThe band does not show which surface is under it.', 1500)
 
     # ---- conclusion
     add(slide, 'cc1', 12, 'pair', 'ACRG Review', 'Conclusion',
@@ -429,7 +429,7 @@ def main():
     add(own_clip, 'g7d', 255.5, 270.5)
     add(own_clip, 'g7e', 293.5, 311.5)
     add(slide, 'g8', 10, 'survey2', 'Curvature measured on the surface', 'No horizon. No camera.',
-        'This method uses lengths and angles measured on the ground.')
+        'This method uses lengths and angles measured on the ground.', 1500)
     add(logo_card, 'l9', 4)
 
     lst = os.path.join(OUT, 'list.txt')
