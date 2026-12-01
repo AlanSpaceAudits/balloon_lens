@@ -41,7 +41,7 @@ ex = lambda c, k: (lambda L: f"<td>{L['brightness']:.0f}</td><td>{L['row']}</td>
 exrows = f"<tr><th>Dark sky level</th><td>{EX['A']['sky']:.0f}</td><td></td><td></td><td>{EX['B']['sky']:.0f}</td><td></td><td></td></tr>\n"
 exrows += "".join(f"<tr><th>{k}</th>{ex('A', k)}{ex('B', k)}</tr>\n" for k in ("10 %", "50 %", "90 %", "peak"))
 html = open("report_template.html").read()
-for k, v in dict(EXROWS=exrows, AX=str(EX["A"]["x"]), BX=str(EX["B"]["x"]), ADPP=f"{EX['A']['dpp']:.3f}", BDPP=f"{EX['B']['dpp']:.3f}", BAND=band, D330=f"{d330:.2f}", D35=f"{d35:.0f}", SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
+for k, v in dict(PITCH=f"{abs(json.load(open('claim.json'))['pitch']):.1f}", EXROWS=exrows, AX=str(EX["A"]["x"]), BX=str(EX["B"]["x"]), ADPP=f"{EX['A']['dpp']:.3f}", BDPP=f"{EX['B']['dpp']:.3f}", BAND=band, D330=f"{d330:.2f}", D35=f"{d35:.0f}", SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
                  TSAG=f"{abs(T['sagitta_px']):.1f}", TLEN=str(T["length_px"]), VID=VID).items():
     html = html.replace("{{" + k + "}}", v)
 assert "{{" not in html

@@ -6,7 +6,7 @@ in a rectilinear image is a great circle, dip = 0.
 """
 import json, subprocess, os
 import numpy as np, cv2
-from lens import pix_to_ray, ray_to_pix, undistort_maps, W, H
+from lens import pix_to_ray, ray_to_pix, undistort_maps, W, H, CX, CY
 
 TIMES = [600, 1500, 2700, 3600, 4500, 5400, 6300, 6900, 7230, 7500]
 OFFSET_B = 9025          # camera B section starts this many seconds into the upload

@@ -56,8 +56,16 @@ for k, a in enumerate(ax):
     p = circle(n, -REF); a.plot(p[:, 0], p[:, 1], color="#ff5c57", lw=1.8, ls="--")
     for f, m in fits.items():
         p = circle(m["n"], -m["dip"]); a.plot(p[:, 0], p[:, 1], color=LV[f], lw=1.6)
+pitch = math.degrees(math.asin(n[2]))          # elevation of the optical axis above the fitted plane
+ax[0].axhline(P.CY, color="#d2a8ff", lw=1.6, ls=(0, (1, 3)))
+ax[0].plot([P.CX], [P.CY], "+", color="#d2a8ff", ms=16, mew=2)
+ax[0].text(P.W - 12, P.CY - 14, f"lens centre (optical axis), row {P.CY + 0.5:.0f}: {abs(pitch):.1f}° {'below' if pitch < 0 else 'above'} the 0° line",
+           color="#d2a8ff", fontsize=10.5, ha="right", va="bottom", bbox=dict(fc="#000b", ec="none", pad=1.5))
+json.dump(dict(pitch=pitch), open("claim.json", "w"))
 ax[0].set_xlim(0, P.W); ax[0].set_ylim(P.H, 0)
 ax[0].set_title("Camera B, flight time 2:00:34, about 30 s before the burst (stated altitude 114,800 ft)", loc="left", fontsize=12)
+ax[1].axhline(P.CY, color="#d2a8ff", lw=1.6, ls=(0, (1, 3)))
+ax[1].annotate("lens centre row", (x0 - 20, P.CY), color="#d2a8ff", fontsize=10.5, va="center", bbox=dict(fc="#000b", ec="none", pad=1.5))
 i = np.abs(xs - (x0 + 80)).argmin()
 ysph = circle(n, -REF); ysph = ysph[np.abs(ysph[:, 0] - x0).argmin(), 1]
 ax[1].set_xlim(x0 - 110, x0 + 110); ax[1].set_ylim(ysph + 28, top[i] - 28); ax[1].set_aspect("auto")
