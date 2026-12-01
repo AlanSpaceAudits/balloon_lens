@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v3.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v4.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -134,23 +134,26 @@ def pair(name, left, right, caps):
 BF = "Bohren, C. F., & Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? American Journal of Physics, 54(3), 222-227."
 GAUSS = "Gauss, C. F. (1902). General investigations of curved surfaces of 1827 and 1825 (J. C. Morehead & A. M. Hiltebeitel, Trans.). Princeton University Library."
 SHOTS = '/home/alan/claude/gauss_egregium/project_sources/shots'
+BFP = os.path.join(HERE, 'src_pages', '')     # pages of the paper rendered at 250 dpi
 FOUR_PEAKS = '/home/alan/claude/gauss_egregium/videos/jonction_1879/Four Peaks Across the Sea - v1.mp4'
 
 
-def page(name, shot, boxes, page_no, caps):
+def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
     """A source page with the quoted lines marked, the quote and its explanation as captions."""
     import cv2
-    im = cv2.imread(os.path.join(SHOTS, shot)); ov = im.copy()
+    im = cv2.imread(os.path.join(SHOTS, shot)); ov = im.copy()     # os.path.join keeps an absolute shot path as it is
     for x0, y0, x1, y1 in boxes:
         cv2.rectangle(ov, (x0, y0), (x1, y1), (60, 220, 255), -1)
     im = cv2.addWeighted(ov, 0.38, im, 0.62, 0)
+    if xr:
+        im = im[:, xr[0]:xr[1]]
     ch = int(im.shape[1] * 730 / 1700)                 # crop a window round the marked lines so the text is readable
     yc = (min(b[1] for b in boxes) + max(b[3] for b in boxes)) // 2
     y0 = max(0, min(im.shape[0] - ch, yc - ch // 2)); im = im[y0:y0 + ch]
     png = os.path.join(OUT, name + '.png'); cv2.imwrite(png, im)
     T = caps[-1][1]
     text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', 'Source page')
-    text += ev(0, T, 'Src', '{\\an9\\pos(1890,34)}' + GAUSS.split(' Princeton')[0] + f' p. {page_no}.')
+    text += ev(0, T, 'Src', '{\\an9\\pos(1890,34)}' + (cite or GAUSS.split(' Princeton')[0]) + f' p. {page_no}.')
     run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
         '-vf', f"scale=w=1700:h=730:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:85+(730-ih)/2:color={BG},"
                f"setsar=1,ass={ass(name, text)}", '-t', str(T), *ENC, part(name))
@@ -353,9 +356,9 @@ def main():
                                            (6, 12, "The levels do not fall on one line. From the 10 % level to the peak is a band several degrees wide.")])
     add(still, 'r2b', 'band_profile_A.png', [(0, 6, "Brightness down one column. It rises from 24 in the dark sky to 207 at the peak of the band."),
                                             (6, 13, "The rise from 10 % to 90 % covers 5.16°. There is no step in brightness that marks a surface.")])
-    add(card, 'r2c', 14, [('Card2', "{\\i1}\"At altitudes greater than a few kilometers the horizon is indistinct\\Nbecause of contrast reduction, even on extraordinarily clear days.\\N\\N"
-                                    "An airplane passenger flying over an ocean cannot point to\\Nthe apparent boundary between earth and sky\\Nand confidently proclaim its distance.\"\\N\\N"),
-                          ('Src', BF)])
+    add(page, 'r2c', BFP + 'bf_p1.png', [(272, 322, 1645, 365), (272, 365, 1645, 407), (272, 407, 1390, 450)], 222, [
+        (0, 7, "\"At altitudes greater than a few kilometers the horizon is indistinct because of contrast reduction, even on extraordinarily clear days.\""),
+        (7, 14, "\"An airplane passenger flying over an ocean cannot point to the apparent boundary between earth and sky and confidently proclaim its distance.\"")], BF)
     add(still, 'r2d', 'claim_band_vs_dip.png', [
         (0, 6, "Camera B, 30 s before the burst. A horizon detector must pick a brightness level inside the band."),
         (6, 13, "At the 30 % level the dip is 2.58°. At 50 % it is 3.41°. At 70 % it is 4.51°."),
@@ -363,9 +366,9 @@ def main():
         (20, 26, "The band is 5.7° wide in this frame. It is as wide as the quantity under test.")])
     add(still, 'r2e', 'claim_dip_vs_level.png', [(0, 9, "Through the whole ascent the result moves by about 2° with the level chosen.\\NAt the 30 % level it is negative for the first half.")])
     add(slide, 'r2f', 3.5, 'circle', 'Review of claim 2', 'A limit of vision is a circle')
-    add(card, 'r2g', 12, [('Card2', "{\\i1}\"On a clear day you cannot see forever, even on a flat earth:\\N330 km is the greatest distance at which an object can be seen\\N"
-                                    "against the horizon sky on the clearest possible day at sea level,\\Nassuming a contrast threshold of 2%.\"\\N\\N"),
-                          ('Src', BF)])
+    add(page, 'r2g', BFP + 'bf_p2.png', [(1665, 590, 1882, 627), (1040, 627, 1882, 664), (1040, 664, 1882, 703), (1040, 703, 1882, 740), (1040, 740, 1500, 779)], 223, [
+        (0, 12, "\"On a clear day you cannot see forever, even on a flat earth: 330 km is the greatest distance at which an object can be seen against the horizon sky on the clearest possible day at sea level, assuming a contrast threshold of 2%.\"")],
+        BF, (960, 2018))
     add(card, 'r2h', 16, [('Card', "Plane with a limit of vision D\\N\\N\\N\\N\\N\\N\\N"),
                           ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h/D) below eye level.\\N\\N"
                                     "At h = 35.0 km:\\ND = 776 km: 2.58°      D = 587 km: 3.41°\\ND = 444 km: 4.51°      D = 330 km: 6.05°\\N\\N"
