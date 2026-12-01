@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v5.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v6.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -309,6 +309,23 @@ def thumb(name, T):
     run('-loop', '1', '-framerate', str(FPS), '-i', thumb_png(), *SILENCE, '-vf', 'setsar=1', '-t', str(T), *ENC, part(name))
 
 
+def title_card(name, T):
+    """Opening card: logo and title together."""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('RGB', (1920, 1080), (0, 0, 0)); d = ImageDraw.Draw(im)
+    lg = Image.open(LOGO).convert('RGBA'); lg = lg.resize((560, int(560 * lg.height / lg.width)))
+    im.paste(lg, (150, (1080 - lg.height) // 2), lg)
+    x = 800
+    d.text((x, 300), "PROPOSED GLOBULAR EVIDENCE", font=ImageFont.truetype(RCB, 50), fill=TEAL)
+    d.rectangle([x, 372, x + 180, 380], fill=TEAL)
+    d.text((x, 400), "ACRG REVIEW", font=ImageFont.truetype(BEBAS, 230), fill=(255, 255, 255))
+    d.text((x + 2, 640), "Jack Gordon, \"I Sent a Flat Earther's Camera to Space\"", font=ImageFont.truetype(ROB, 40), fill=(215, 222, 230))
+    d.text((x + 2, 710), "Aether Cosmology Research Group", font=ImageFont.truetype(ROB, 32), fill=(150, 158, 168))
+    p = os.path.join(OUT, name + '.png'); im.save(p)
+    run('-loop', '1', '-framerate', str(FPS), '-i', p, *SILENCE,
+        '-vf', f"setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4", '-t', str(T), *ENC, part(name))
+
+
 def head(name, title, sub=''):
     card(name, 3.5, [('Card', title + ('\\N\\N' if sub else '')), ('Card2', '\\N\\N' + sub)] if sub else [('Card', title)])
 
@@ -322,9 +339,7 @@ def main():
         P.append(name)
 
     add(thumb, 'th', 0.5)
-    add(logo_card, 'l0', 4)
-    add(card, 't0', 7, [('Card', "ACRG Review\\N\\N\\N\\N"),
-                        ('Card2', "\\NProposed globular evidence:\\NJack Gordon, \"I Sent a Flat Earther's Camera to Space\"\\N\\N\\N{\\fs30\\c&HA0A0A0&}Aether Cosmology Research Group")])
+    add(title_card, 't1', 5)
 
     # ---- claim 1, then its review
     add(slide, 'c1', 3.5, 'grid', 'Claim 1', 'The camera does not distort')
