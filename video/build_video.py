@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v10.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v11.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -163,7 +163,7 @@ def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
 
 def own_clip(name, a, b):
     """Excerpt of an earlier ACRG video, with its own captions and audio."""
-    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1890,30)}' + WM + ': from ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
+    text = ev(0, b - a, 'TagC', '{\\an3\\pos(1890,1052)}' + WM + ': from ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
     run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS,
         '-filter_complex', f"[0:v:0]scale=1920:1080,setsar=1,fps={FPS},ass={ass(name, text)},"
                            f"fade=t=in:st=0:d=0.3,fade=t=out:st={b - a - 0.3}:d=0.3[v]",
