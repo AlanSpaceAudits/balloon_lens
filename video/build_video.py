@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v9.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v10.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -362,7 +362,7 @@ def main():
         'Cloud features were tracked across 226 frame pairs for each camera,\n'
         'and the lens projection was fitted to them.\n'
         'Fit error: 0.78 px and 0.50 px. The horizon was not used.', 1500)
-    add(wipe, 'r1b', 'A_6300', [(0, 4.1, "Camera A, the \"linear\" camera. Flight time 1:45."),
+    add(wipe, 'r1b', 'A_6300', [(0, 4.1, "Camera A, the \"linear\" camera. Flight time 1h:45m."),
                                 (4.1, 8.2, "Measured field of view 85.1° x 54.7°. Rectilinear within 1.2 px.\\NThe correction changes almost nothing.")])
     add(wipe, 'r1c', 'B_6300', [(0, 4.1, "Camera B, the \"ultrawide\" camera. Measured field of view 117.9° x 69.1°. A fisheye."),
                                 (4.1, 8.2, "Before correction, a straight line along the top of the frame bows by 106 px.")])
@@ -378,7 +378,7 @@ def main():
     add(src_clip, 'c2c', 694.5, 702.9)
     add(src_clip, 'c2d', 707.3, 715.4)
     add(slide, 'r2', 3.5, 'band', 'Review of claim 2', 'What is the curved edge?')
-    add(still, 'r2a', 'band_levels_A.png', [(0, 6, "Camera A, flight time 1:45. Four brightness levels are traced across the frame."),
+    add(still, 'r2a', 'band_levels_A.png', [(0, 6, "Camera A, flight time 1h:45m. Four brightness levels are traced across the frame."),
                                            (6, 12, "The levels do not fall on one line. From the 10 % level to the peak is a band several degrees wide.")])
     add(still, 'r2b', 'band_profile_A.png', [(0, 6, "Brightness down one column. It rises from 24 in the dark sky to 207 at the peak of the band."),
                                             (6, 13, "The rise from 10 % to 90 % covers 5.16°. There is no step in brightness that marks a surface.")])
