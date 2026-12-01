@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v2.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v3.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -119,14 +119,16 @@ def wipe(name, seg, caps):
 
 def pair(name, left, right, caps):
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', 'ACRG analysis')
-    text += ev(0, T, 'Lab', '{\\an7\\pos(20,210)}Camera A, lens corrected') + ev(0, T, 'Lab', '{\\an7\\pos(980,210)}Camera B, lens corrected')
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps)
+    for x, cam in ((20, 'A'), (976, 'B')):
+        text += ev(0, T, 'Lab', f'{{\\an7\\pos({x},14)}}Camera {cam}, as uploaded') + ev(0, T, 'Lab', f'{{\\an7\\pos({x},555)}}Camera {cam}, lens corrected')
+    u = lambda s: os.path.join(ROOT, 'seg', s + '.mp4')
     c = lambda s: os.path.join(ROOT, 'site', 'clips', s + '_corrected.mp4')
-    run('-i', c(left), '-i', c(right), *SILENCE,
-        '-filter_complex', f"[0:v]fps={FPS},scale=944:531[a];[1:v]fps={FPS},scale=944:531[b];"
-                           f"color=c={BG}:s=1920x1080:r={FPS}[bg];[bg][a]overlay=10:200[x];[x][b]overlay=966:200:shortest=1,"
-                           f"setsar=1,ass={ass(name, text)}[v]",
-        '-map', '[v]', '-map', '2:a', '-t', str(T), *ENC, part(name))
+    sc = ''.join(f"[{i}:v]fps={FPS},scale=944:531[p{i}];" for i in range(4))
+    run('-i', u(left), '-i', u(right), '-i', c(left), '-i', c(right), *SILENCE,
+        '-filter_complex', sc + f"color=c={BG}:s=1920x1080:r={FPS}[bg];[bg][p0]overlay=10:4[x0];[x0][p1]overlay=966:4[x1];"
+                           f"[x1][p2]overlay=10:545[x2];[x2][p3]overlay=966:545:shortest=1,setsar=1,ass={ass(name, text)}[v]",
+        '-map', '[v]', '-map', '4:a', '-t', str(T), *ENC, part(name))
 
 
 BF = "Bohren, C. F., & Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? American Journal of Physics, 54(3), 222-227."
@@ -163,6 +165,146 @@ def own_clip(name, a, b):
         '-map', '[v]', '-map', '0:a:0', '-t', str(b - a), *ENC, part(name))
 
 
+# ---- title art: thumbnail and section slides (PIL)
+BEBAS = '/usr/share/fonts/BebasNeue-Regular/BebasNeue-Regular.ttf'
+RCB = '/usr/share/fonts/TTF/RobotoCondensed-Bold.ttf'
+ROB = '/usr/share/fonts/TTF/Roboto-Medium.ttf'
+TEAL, GOLD = (79, 195, 247), (255, 214, 10)
+IMG = lambda n: os.path.join(ROOT, 'site', 'img', n)
+
+
+def cover(im, box=None):
+    """Crop (optional box) and fill 1920x1080."""
+    from PIL import ImageOps
+    return ImageOps.fit(im.convert('RGB').crop(box) if box else im.convert('RGB'), (1920, 1080))
+
+
+def bg_grid():      # the footage with a straight reference grid over it
+    from PIL import Image, ImageDraw
+    im = cover(Image.open(IMG('A_6900_before.jpg'))); d = ImageDraw.Draw(im, 'RGBA')
+    for x in range(0, 1920, 120): d.line([(x, 0), (x, 1080)], fill=(255, 255, 255, 70), width=2)
+    for y in range(60, 1080, 120): d.line([(0, y), (1920, y)], fill=(255, 255, 255, 70), width=2)
+    return im
+
+
+def bg_split():     # camera B: as uploaded on the left, corrected on the right
+    from PIL import Image, ImageDraw
+    im = cover(Image.open(IMG('B_6300_before.jpg')))
+    im.paste(cover(Image.open(IMG('B_6300_after.jpg'))).crop((960, 0, 1920, 1080)), (960, 0))
+    ImageDraw.Draw(im).line([(960, 0), (960, 1080)], fill=(255, 255, 255), width=4)
+    return im
+
+
+def bg_circle():    # an observer over a plane, with the circle where vision ends
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new('RGB', (1920, 1080), (8, 12, 20)); d = ImageDraw.Draw(im, 'RGBA')
+    cx, cy = 1330, 760
+    for i in range(1, 9):
+        d.ellipse([cx - 67 * i, cy - 19 * i, cx + 67 * i, cy + 19 * i], outline=(120, 150, 180, 70), width=2)
+    d.ellipse([cx - 540, cy - 150, cx + 540, cy + 150], outline=TEAL + (255,), width=9)
+    for ex in (-540, 540, -300, 300):
+        ey = 150 * (1 - (ex / 540) ** 2) ** 0.5
+        d.line([(cx, 250), (cx + ex, cy + ey)], fill=(255, 255, 255, 110), width=3)
+    d.line([(cx, 250), (cx, cy)], fill=(255, 255, 255, 60), width=2)
+    d.ellipse([cx - 16, 234, cx + 16, 266], fill=GOLD + (255,))
+    return Image.blend(im, im.filter(ImageFilter.GaussianBlur(10)), 0.35)
+
+
+def bg_gauss():
+    from PIL import Image, ImageOps
+    im = Image.open(os.path.join(SHOTS, 'gauss1827_art12_theorem_p20.png'))
+    return ImageOps.colorize(ImageOps.grayscale(cover(im, (150, im.height - 760, 1400, im.height - 57))), (10, 16, 28), (105, 135, 165))
+
+
+def bg_survey():    # the plate of the 1879 junction, from the Four Peaks title frame
+    from PIL import Image
+    f = os.path.join(OUT, 'fp_title.png')
+    if not os.path.exists(f):
+        run('-ss', '6', '-i', FOUR_PEAKS, '-frames:v', '1', '-vf', 'scale=1920:1080', f)
+    return cover(Image.open(f), (130, 300, 840, 700))
+
+
+BGS = {'grid': bg_grid, 'split': bg_split, 'circle': bg_circle, 'gauss': bg_gauss, 'survey': bg_survey,
+       'curve': lambda: cover(__import__('PIL.Image').Image.open(IMG('A_6300_after.jpg'))),
+       'band': lambda: cover(__import__('PIL.Image').Image.open(IMG('A_6900_after.jpg')), (700, 450, 1340, 810)),
+       'pair': lambda: cover(__import__('PIL.Image').Image.open(IMG('B_7230_after.jpg')))}
+
+
+def fit_lines(d, text, path, size, maxw):
+    """Wrap text into lines no wider than maxw."""
+    from PIL import ImageFont
+    f = ImageFont.truetype(path, size); lines, cur = [], ''
+    for w in text.split():
+        t = (cur + ' ' + w).strip()
+        if cur and d.textlength(t, font=f) > maxw:
+            lines.append(cur); cur = w
+        else:
+            cur = t
+    return f, lines + [cur]
+
+
+def slide_art(name, bg, kicker, title, sub=''):
+    """Background png and transparent text png for a section slide."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+    im = BGS[bg](); dark = bg not in ('circle',)
+    if dark:
+        im = ImageEnhance.Brightness(im).enhance(0.55)
+        shade = Image.linear_gradient('L').rotate(90).resize((1920, 1080))     # dark on the left, under the text
+        im = Image.composite(im, Image.new('RGB', im.size, (6, 9, 14)), shade.point(lambda v: 60 + v * 195 // 255))
+    b = os.path.join(OUT, name + '_bg.png'); im.save(b)
+    tx = Image.new('RGBA', (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(tx)
+    f, lines = fit_lines(d, title.upper(), BEBAS, 170, 1150 if bg != 'circle' else 760)
+    fs = ImageFont.truetype(ROB, 46); h = 60 + 30 + 160 * len(lines) + (70 if sub else 0)
+    y = (1080 - h) // 2
+    d.text((120, y), kicker.upper(), font=ImageFont.truetype(RCB, 50), fill=TEAL); y += 72
+    d.rectangle([120, y, 300, y + 8], fill=TEAL); y += 30
+    for ln in lines:
+        d.text((120, y), ln, font=f, fill=(255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0)); y += 160
+    if sub:
+        d.text((122, y + 14), sub, font=fs, fill=(215, 222, 230))
+    t = os.path.join(OUT, name + '_tx.png'); tx.save(t)
+    return b, t
+
+
+def slide(name, T, bg, kicker, title, sub=''):
+    """Section slide: slow push-in on the background, text fixed."""
+    b, t = slide_art(name, bg, kicker, title, sub); n = int(T * FPS)
+    run('-loop', '1', '-framerate', str(FPS), '-i', b, '-loop', '1', '-framerate', str(FPS), '-i', t, *SILENCE,
+        '-filter_complex', f"[0:v]scale=3840:2160,zoompan=z='1+0.06*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps={FPS}[b];"
+                           f"[b][1:v]overlay=0:0,setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4[v]",
+        '-map', '[v]', '-map', '2:a', '-t', str(T), *ENC, part(name))
+
+
+def thumb_png():
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+    import numpy as np
+    src = Image.open(IMG('A_6900_after.jpg')).convert('RGB')
+    g = np.asarray(src.convert('L')).astype(float)
+    im = ImageEnhance.Contrast(ImageEnhance.Color(src).enhance(1.5)).enhance(1.15)
+    d = ImageDraw.Draw(im, 'RGBA')
+    # the band in one column: 10 % level to peak, as in the report
+    x = 1560; col = np.convolve(g[:, x - 3:x + 4].mean(1), np.ones(7) / 7, 'same')
+    pk = 300 + int(col[300:720].argmax()); lo = col[40:pk].min()
+    top = int(np.argmax(col[40:] > lo + 0.1 * (col[pk] - lo))) + 40
+    w = json.load(open(os.path.join(ROOT, 'band.json')))
+    deg = next(r['w10_peak'] for r in w if r['name'] == 'A_6900')
+    d.line([(x, top), (x, pk)], fill=GOLD, width=10)
+    for yy in (top, pk): d.line([(x - 34, yy), (x + 34, yy)], fill=GOLD, width=10)
+    fb = lambda s: ImageFont.truetype(BEBAS, s)
+    d.text((x - 56, (top + pk) // 2), f"{deg:.0f}° BAND OF HAZE", font=fb(96), fill=GOLD, anchor='rm', stroke_width=6, stroke_fill=(0, 0, 0))
+    d.text((90, 60), "THE CURVE IS REAL.", font=fb(250), fill=(255, 255, 255), stroke_width=8, stroke_fill=(0, 0, 0))
+    d.text((90, 290), "THE PROOF ISN'T.", font=fb(250), fill=GOLD, stroke_width=8, stroke_fill=(0, 0, 0))
+    lg = Image.open(LOGO).convert('RGBA'); lg = lg.resize((230, int(230 * lg.height / lg.width)))
+    im.paste(lg, (80, 1080 - lg.height - 60), lg)
+    d.text((340, 1080 - 60 - lg.height // 2 - 38), "ACRG REVIEW", font=fb(110), fill=(255, 255, 255), anchor='lm', stroke_width=6, stroke_fill=(0, 0, 0))
+    d.text((342, 1080 - 60 - lg.height // 2 + 48), "BALLOON FOOTAGE, LENS CORRECTED", font=ImageFont.truetype(RCB, 46), fill=TEAL, anchor='lm', stroke_width=4, stroke_fill=(0, 0, 0))
+    p = os.path.join(HERE, 'thumbnail_v3.png'); im.save(p); return p
+
+
+def thumb(name, T):
+    run('-loop', '1', '-framerate', str(FPS), '-i', thumb_png(), *SILENCE, '-vf', 'setsar=1', '-t', str(T), *ENC, part(name))
+
+
 def head(name, title, sub=''):
     card(name, 3.5, [('Card', title + ('\\N\\N' if sub else '')), ('Card2', '\\N\\N' + sub)] if sub else [('Card', title)])
 
@@ -175,17 +317,18 @@ def main():
             fn(name, *a)
         P.append(name)
 
+    add(thumb, 'th', 0.5)
     add(logo_card, 'l0', 4)
     add(card, 't0', 7, [('Card', "ACRG Review\\N\\N\\N\\N"),
                         ('Card2', "\\NProposed globular evidence:\\NJack Gordon, \"I Sent a Flat Earther's Camera to Space\"\\N\\N\\N{\\fs30\\c&HA0A0A0&}Aether Cosmology Research Group")])
 
     # ---- claim 1, then its review
-    add(logo_card, 'c1', 3.5, 'Claim 1: the camera does not distort')
+    add(slide, 'c1', 3.5, 'grid', 'Claim 1', 'The camera does not distort')
     add(src_clip, 'c1a', 84.0, 89.2)
     add(src_clip, 'c1b', 337.0, 345.4)
     add(src_clip, 'c1c', 354.9, 358.2)
     add(src_clip, 'c1d', 621.5, 631.5)
-    add(head, 'r1', 'Review of claim 1')
+    add(slide, 'r1', 3.5, 'split', 'Review of claim 1', 'Measuring the two lenses')
     add(card, 'r1a', 13, [('Card', "How the lenses were measured\\N\\N\\N\\N\\N\\N"),
                           ('Card2', "\\N\\NThe clouds and ground are more than 30 km from the cameras.\\NThe image change between two frames is a camera rotation.\\N\\N"
                                     "Cloud features were tracked across 226 frame pairs for each camera,\\Nand the lens projection was fitted to them.\\N\\N"
@@ -194,18 +337,18 @@ def main():
                                 (4.1, 8.2, "Measured field of view 85.1° x 54.7°. Rectilinear within 1.2 px.\\NThe correction changes almost nothing.")])
     add(wipe, 'r1c', 'B_6300', [(0, 4.1, "Camera B, the \"ultrawide\" camera. Measured field of view 117.9° x 69.1°. A fisheye."),
                                 (4.1, 8.2, "Before correction, a straight line along the top of the frame bows by 106 px.")])
-    add(pair, 'r1d', 'A_6300', 'B_6300', [(0, 4.1, "Both cameras after correction, at the same flight time."),
-                                          (4.1, 8.2, "The same curve is in both. The curve is in the scene, not in the lens.")])
+    add(pair, 'r1d', 'A_6300', 'B_6300', [(0, 4.1, "Both cameras at the same flight time. Top: as uploaded. Bottom: lens corrected."),
+                                          (4.1, 8.2, "After correction the same curve is in both. The curve is in the scene, not in the lens.")])
     add(card, 'r1e', 8, [('Card', "Claim 1 holds\\N\\N\\N"),
                          ('Card2', "\\N\\NCamera A does not distort the image.\\NThe objection to the lens does not stand.")])
 
     # ---- claim 2, then its review
-    add(logo_card, 'c2', 3.5, 'Claim 2: the curve shows a globe')
+    add(slide, 'c2', 3.5, 'curve', 'Claim 2', 'The curve shows a globe')
     add(src_clip, 'c2a', 0.1, 5.9)
     add(src_clip, 'c2b', 271.0, 276.3)
     add(src_clip, 'c2c', 694.5, 702.9)
     add(src_clip, 'c2d', 707.3, 715.4)
-    add(head, 'r2', 'Review of claim 2', 'What is the curved edge?')
+    add(slide, 'r2', 3.5, 'band', 'Review of claim 2', 'What is the curved edge?')
     add(still, 'r2a', 'band_levels_A.png', [(0, 6, "Camera A, flight time 1:45. Four brightness levels are traced across the frame."),
                                            (6, 12, "The levels do not fall on one line. From the 10 % level to the peak is a band several degrees wide.")])
     add(still, 'r2b', 'band_profile_A.png', [(0, 6, "Brightness down one column. It rises from 24 in the dark sky to 207 at the peak of the band."),
@@ -219,12 +362,12 @@ def main():
         (13, 20, "The sphere's geometric dip at the stated altitude of 114,800 ft is 5.99°.\\NThat line falls in white, under the peak of the band."),
         (20, 26, "The band is 5.7° wide in this frame. It is as wide as the quantity under test.")])
     add(still, 'r2e', 'claim_dip_vs_level.png', [(0, 9, "Through the whole ascent the result moves by about 2° with the level chosen.\\NAt the 30 % level it is negative for the first half.")])
-    add(head, 'r2f', 'Review of claim 2', 'A limit of vision is a circle')
+    add(slide, 'r2f', 3.5, 'circle', 'Review of claim 2', 'A limit of vision is a circle')
     add(card, 'r2g', 12, [('Card2', "{\\i1}\"On a clear day you cannot see forever, even on a flat earth:\\N330 km is the greatest distance at which an object can be seen\\N"
                                     "against the horizon sky on the clearest possible day at sea level,\\Nassuming a contrast threshold of 2%.\"\\N\\N"),
                           ('Src', BF)])
     add(card, 'r2h', 16, [('Card', "Plane with a limit of vision D\\N\\N\\N\\N\\N\\N\\N"),
-                          ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h / D) below eye level.\\N\\N"
+                          ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h/D) below eye level.\\N\\N"
                                     "At h = 35.0 km:\\ND = 776 km: 2.58°      D = 587 km: 3.41°\\ND = 444 km: 4.51°      D = 330 km: 6.05°\\N\\N"
                                     "Sphere, R = 6371 km: 5.99°")])
     add(still, 'r2i', 'claim_band_vs_dip.png', [
@@ -240,13 +383,13 @@ def main():
                          ('Card2', "\\N\\NThe curve is the edge of a band of contrast reduction.\\NThe band does not show which surface is under it.")])
 
     # ---- conclusion
-    add(logo_card, 'cc', 3.5, 'Conclusion')
+    add(slide, 'cc', 3.5, 'pair', 'ACRG Review', 'Conclusion')
     add(card, 'cc1', 12, [('Card', "Conclusion\\N\\N\\N\\N\\N"),
                           ('Card2', "\\N\\NThe camera does not distort the image. Claim 1 holds.\\N\\N"
                                     "The footage records a band of contrast reduction.\\NIt does not determine the shape of the Earth.")])
 
     # ---- what does measure shape
-    add(logo_card, 'g0', 3.5, 'Curvature measured on the surface')
+    add(slide, 'g0', 3.5, 'gauss', 'Gauss, 1827', 'Curvature measured on the surface')
     add(page, 'g1', 'gauss1827_art12_theorem_p20.png', [(225, 68, 1351, 236)], 20, [
         (0, 9, "\"...for finding the measure of curvature there is no need of finite formulæ [...]\\Nthe general expression for the magnitude of any linear element is sufficient.\""),
         (9, 17, "A linear element is a small length on the surface. Gauss shows that lengths measured on the surface are enough to find its curvature.")])
@@ -262,7 +405,7 @@ def main():
     add(page, 'g5', 'gauss1827_art28_triangle_p43.png', [(73, 384, 1193, 526)], 43, [
         (0, 10, "\"...in the greatest of the triangles which we have measured in recent years, namely, that between the points Hohehagen, Brocken, Inselberg, where the excess of the sum of the angles was 14\".85348\""),
         (10, 18, "Gauss measured this triangle in the survey of Hanover. Its sides are about 107, 85 and 69 km (translators' note, p. 77).")])
-    add(head, 'g6', 'A survey that measured it', 'Spain to Algeria, 1879: the data, the reductions and the result')
+    add(slide, 'g6', 4, 'survey', 'Spain to Algeria, 1879', 'A survey that measured it', 'The data, the reductions and the result')
     add(own_clip, 'g7a', 4.0, 11.5)
     add(own_clip, 'g7b', 177.5, 198.5)
     add(own_clip, 'g7c', 201.5, 220.5)
@@ -273,7 +416,8 @@ def main():
 
     lst = os.path.join(OUT, 'list.txt')
     open(lst, 'w').write(''.join(f"file '{n}.mp4'\n" for n in P))
-    run('-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', FINAL)
+    run('-f', 'concat', '-safe', '0', '-i', lst, '-i', os.path.join(HERE, 'thumbnail_v3.png'), '-map', '0', '-map', '1',
+        '-c', 'copy', '-c:v:1', 'png', '-disposition:v:1', 'attached_pic', '-movflags', '+faststart', FINAL)   # cover art
     print(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', FINAL],
                          capture_output=True, text=True).stdout.strip())
 
