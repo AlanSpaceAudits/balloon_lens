@@ -163,7 +163,7 @@ def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
 
 def own_clip(name, a, b):
     """Excerpt of an earlier ACRG video, with its own captions and audio."""
-    text = ev(0, b - a, 'TagC', '{\\an3\\pos(1890,1052)}' + WM + ': from ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
+    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1900,16)\\fs24}' + WM + ': from ACRG, "Four Peaks Across the Sea"')
     run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS,
         '-filter_complex', f"[0:v:0]scale=1920:1080,setsar=1,fps={FPS},ass={ass(name, text)},"
                            f"fade=t=in:st=0:d=0.3,fade=t=out:st={b - a - 0.3}:d=0.3[v]",
