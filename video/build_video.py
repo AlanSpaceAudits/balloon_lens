@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v1.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v2.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -130,81 +130,145 @@ def pair(name, left, right, caps):
 
 
 BF = "Bohren, C. F., & Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? American Journal of Physics, 54(3), 222-227."
+GAUSS = "Gauss, C. F. (1902). General investigations of curved surfaces of 1827 and 1825 (J. C. Morehead & A. M. Hiltebeitel, Trans.). Princeton University Library."
+SHOTS = '/home/alan/claude/gauss_egregium/project_sources/shots'
+FOUR_PEAKS = '/home/alan/claude/gauss_egregium/videos/jonction_1879/Four Peaks Across the Sea - v1.mp4'
+
+
+def page(name, shot, boxes, page_no, caps):
+    """A source page with the quoted lines marked, the quote and its explanation as captions."""
+    import cv2
+    im = cv2.imread(os.path.join(SHOTS, shot)); ov = im.copy()
+    for x0, y0, x1, y1 in boxes:
+        cv2.rectangle(ov, (x0, y0), (x1, y1), (60, 220, 255), -1)
+    im = cv2.addWeighted(ov, 0.38, im, 0.62, 0)
+    ch = int(im.shape[1] * 730 / 1700)                 # crop a window round the marked lines so the text is readable
+    yc = (min(b[1] for b in boxes) + max(b[3] for b in boxes)) // 2
+    y0 = max(0, min(im.shape[0] - ch, yc - ch // 2)); im = im[y0:y0 + ch]
+    png = os.path.join(OUT, name + '.png'); cv2.imwrite(png, im)
+    T = caps[-1][1]
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', 'Source page')
+    text += ev(0, T, 'Src', '{\\an9\\pos(1890,34)}' + GAUSS.split(' Princeton')[0] + f' p. {page_no}.')
+    run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
+        '-vf', f"scale=w=1700:h=730:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:85+(730-ih)/2:color={BG},"
+               f"setsar=1,ass={ass(name, text)}", '-t', str(T), *ENC, part(name))
+
+
+def own_clip(name, a, b):
+    """Excerpt of an earlier ACRG video, with its own captions and audio."""
+    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1890,30)}ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
+    run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS,
+        '-filter_complex', f"[0:v:0]scale=1920:1080,setsar=1,fps={FPS},ass={ass(name, text)},"
+                           f"fade=t=in:st=0:d=0.3,fade=t=out:st={b - a - 0.3}:d=0.3[v]",
+        '-map', '[v]', '-map', '0:a:0', '-t', str(b - a), *ENC, part(name))
+
+
+def head(name, title, sub=''):
+    card(name, 3.5, [('Card', title + ('\\N\\N' if sub else '')), ('Card2', '\\N\\N' + sub)] if sub else [('Card', title)])
 
 
 def main():
     P = []
+    redo = set(filter(None, os.environ.get('REDO', '').split(',')))   # REDO=g1,g2 rebuilds those parts; REDO=all rebuilds everything
     def add(fn, name, *a):
-        fn(name, *a); P.append(name)
+        if 'all' in redo or name in redo or not os.path.exists(part(name)):
+            fn(name, *a)
+        P.append(name)
 
     add(logo_card, 'l0', 4)
     add(card, 't0', 7, [('Card', "ACRG Review\\N\\N\\N\\N"),
                         ('Card2', "\\NProposed globular evidence:\\NJack Gordon, \"I Sent a Flat Earther's Camera to Space\"\\N\\N\\N{\\fs30\\c&HA0A0A0&}Aether Cosmology Research Group")])
 
-    add(logo_card, 'ch1', 3, 'The claim')
-    add(src_clip, 'h1a', 0.1, 5.9)
-    add(src_clip, 'h1b', 84.0, 89.2)
-    add(src_clip, 'h1c', 271.0, 276.3)
-    add(src_clip, 'h1d', 694.5, 702.9)
-    add(src_clip, 'h1e', 707.3, 715.4)
-    add(card, 't1', 8, [('Card', "Two claims\\N\\N\\N\\N"),
-                        ('Card2', "\\N\\N1. The camera does not distort the image.\\N\\N2. So the curve in the footage shows that the Earth is a globe.")])
+    # ---- claim 1, then its review
+    add(logo_card, 'c1', 3.5, 'Claim 1: the camera does not distort')
+    add(src_clip, 'c1a', 84.0, 89.2)
+    add(src_clip, 'c1b', 337.0, 345.4)
+    add(src_clip, 'c1c', 354.9, 358.2)
+    add(src_clip, 'c1d', 621.5, 631.5)
+    add(head, 'r1', 'Review of claim 1')
+    add(card, 'r1a', 13, [('Card', "How the lenses were measured\\N\\N\\N\\N\\N\\N"),
+                          ('Card2', "\\N\\NThe clouds and ground are more than 30 km from the cameras.\\NThe image change between two frames is a camera rotation.\\N\\N"
+                                    "Cloud features were tracked across 226 frame pairs for each camera,\\Nand the lens projection was fitted to them.\\N\\N"
+                                    "Fit error: 0.78 px and 0.50 px. The horizon was not used.")])
+    add(wipe, 'r1b', 'A_6300', [(0, 4.1, "Camera A, the \"linear\" camera. Flight time 1:45."),
+                                (4.1, 8.2, "Measured field of view 85.1° x 54.7°. Rectilinear within 1.2 px.\\NThe correction changes almost nothing.")])
+    add(wipe, 'r1c', 'B_6300', [(0, 4.1, "Camera B, the \"ultrawide\" camera. Measured field of view 117.9° x 69.1°. A fisheye."),
+                                (4.1, 8.2, "Before correction, a straight line along the top of the frame bows by 106 px.")])
+    add(pair, 'r1d', 'A_6300', 'B_6300', [(0, 4.1, "Both cameras after correction, at the same flight time."),
+                                          (4.1, 8.2, "The same curve is in both. The curve is in the scene, not in the lens.")])
+    add(card, 'r1e', 8, [('Card', "Claim 1 holds\\N\\N\\N"),
+                         ('Card2', "\\N\\NCamera A does not distort the image.\\NThe objection to the lens does not stand.")])
 
-    add(logo_card, 'ch2', 3, 'The lenses')
-    add(src_clip, 'h2a', 337.0, 345.4)
-    add(src_clip, 'h2b', 354.9, 358.2)
-    add(src_clip, 'h2c', 621.5, 631.5)
-    add(card, 't2', 13, [('Card', "How the lenses were measured\\N\\N\\N\\N\\N\\N"),
-                         ('Card2', "\\N\\NThe clouds and ground are more than 30 km from the cameras.\\NThe image change between two frames is a camera rotation.\\N\\N"
-                                   "Cloud features were tracked across 226 frame pairs for each camera,\\Nand the lens projection was fitted to them.\\N\\N"
-                                   "Fit error: 0.78 px and 0.50 px. The horizon was not used.")])
-    add(wipe, 'wA', 'A_6300', [(0, 4.1, "Camera A, the \"linear\" camera. Flight time 1:45."),
-                               (4.1, 8.2, "Measured field of view 85.1° x 54.7°. Rectilinear within 1.2 px.\\NThe correction changes almost nothing.")])
-    add(wipe, 'wB', 'B_6300', [(0, 4.1, "Camera B, the \"ultrawide\" camera. Measured field of view 117.9° x 69.1°. A fisheye."),
-                               (4.1, 8.2, "Before correction, a straight line along the top of the frame bows by 106 px.")])
-    add(pair, 'pp', 'A_6300', 'B_6300', [(0, 4.1, "Both cameras after correction, at the same flight time."),
-                                         (4.1, 8.2, "The same curve is in both. The curve is in the scene, not in the lens.")])
-    add(card, 't3', 8, [('Card', "Claim 1 holds\\N\\N\\N"),
-                        ('Card2', "\\N\\NCamera A does not distort the image.\\NThe objection to the lens does not stand.")])
-
-    add(logo_card, 'ch3', 3, 'The edge')
-    add(still, 'f1', 'band_levels_A.png', [(0, 6, "What is the curved edge? Camera A, flight time 1:45. Four brightness levels are traced across the frame."),
-                                          (6, 12, "The levels do not fall on one line. From the 10 % level to the peak is a band several degrees wide.")])
-    add(still, 'f2', 'band_profile_A.png', [(0, 6, "Brightness down one column. It rises from 24 in the dark sky to 207 at the peak of the band."),
-                                           (6, 13, "The rise from 10 % to 90 % covers 5.16°. There is no step in brightness that marks a surface.")])
-    add(card, 'q1', 14, [('Card2', "{\\i1}\"At altitudes greater than a few kilometers the horizon is indistinct\\Nbecause of contrast reduction, even on extraordinarily clear days.\\N\\N"
-                                   "An airplane passenger flying over an ocean cannot point to\\Nthe apparent boundary between earth and sky\\Nand confidently proclaim its distance.\"\\N\\N"),
-                         ('Src', BF)])
-    add(still, 'f3', 'claim_band_vs_dip.png', [
+    # ---- claim 2, then its review
+    add(logo_card, 'c2', 3.5, 'Claim 2: the curve shows a globe')
+    add(src_clip, 'c2a', 0.1, 5.9)
+    add(src_clip, 'c2b', 271.0, 276.3)
+    add(src_clip, 'c2c', 694.5, 702.9)
+    add(src_clip, 'c2d', 707.3, 715.4)
+    add(head, 'r2', 'Review of claim 2', 'What is the curved edge?')
+    add(still, 'r2a', 'band_levels_A.png', [(0, 6, "Camera A, flight time 1:45. Four brightness levels are traced across the frame."),
+                                           (6, 12, "The levels do not fall on one line. From the 10 % level to the peak is a band several degrees wide.")])
+    add(still, 'r2b', 'band_profile_A.png', [(0, 6, "Brightness down one column. It rises from 24 in the dark sky to 207 at the peak of the band."),
+                                            (6, 13, "The rise from 10 % to 90 % covers 5.16°. There is no step in brightness that marks a surface.")])
+    add(card, 'r2c', 14, [('Card2', "{\\i1}\"At altitudes greater than a few kilometers the horizon is indistinct\\Nbecause of contrast reduction, even on extraordinarily clear days.\\N\\N"
+                                    "An airplane passenger flying over an ocean cannot point to\\Nthe apparent boundary between earth and sky\\Nand confidently proclaim its distance.\"\\N\\N"),
+                          ('Src', BF)])
+    add(still, 'r2d', 'claim_band_vs_dip.png', [
         (0, 6, "Camera B, 30 s before the burst. A horizon detector must pick a brightness level inside the band."),
         (6, 13, "At the 30 % level the dip is 2.58°. At 50 % it is 3.41°. At 70 % it is 4.51°."),
         (13, 20, "The sphere's geometric dip at the stated altitude of 114,800 ft is 5.99°.\\NThat line falls in white, under the peak of the band."),
         (20, 26, "The band is 5.7° wide in this frame. It is as wide as the quantity under test.")])
-    add(still, 'f4', 'claim_dip_vs_level.png', [(0, 9, "Through the whole ascent the result moves by about 2° with the level chosen.\\NAt the 30 % level it is negative for the first half.")])
-
-    add(logo_card, 'ch4', 3, 'A limit of vision is a circle')
-    add(card, 'q2', 12, [('Card2', "{\\i1}\"On a clear day you cannot see forever, even on a flat earth:\\N330 km is the greatest distance at which an object can be seen\\N"
-                                   "against the horizon sky on the clearest possible day at sea level,\\Nassuming a contrast threshold of 2%.\"\\N\\N"),
-                         ('Src', BF)])
-    add(card, 't4', 16, [('Card', "Plane with a limit of vision D\\N\\N\\N\\N\\N\\N\\N"),
-                         ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h / D) below eye level.\\N\\N"
-                                   "At h = 35.0 km:\\ND = 776 km: 2.58°      D = 587 km: 3.41°\\ND = 444 km: 4.51°      D = 330 km: 6.05°\\N\\N"
-                                   "Sphere, R = 6371 km: 5.99°")])
-    add(still, 'f5', 'claim_band_vs_dip.png', [
+    add(still, 'r2e', 'claim_dip_vs_level.png', [(0, 9, "Through the whole ascent the result moves by about 2° with the level chosen.\\NAt the 30 % level it is negative for the first half.")])
+    add(head, 'r2f', 'Review of claim 2', 'A limit of vision is a circle')
+    add(card, 'r2g', 12, [('Card2', "{\\i1}\"On a clear day you cannot see forever, even on a flat earth:\\N330 km is the greatest distance at which an object can be seen\\N"
+                                    "against the horizon sky on the clearest possible day at sea level,\\Nassuming a contrast threshold of 2%.\"\\N\\N"),
+                          ('Src', BF)])
+    add(card, 'r2h', 16, [('Card', "Plane with a limit of vision D\\N\\N\\N\\N\\N\\N\\N"),
+                          ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h / D) below eye level.\\N\\N"
+                                    "At h = 35.0 km:\\ND = 776 km: 2.58°      D = 587 km: 3.41°\\ND = 444 km: 4.51°      D = 330 km: 6.05°\\N\\N"
+                                    "Sphere, R = 6371 km: 5.99°")])
+    add(still, 'r2i', 'claim_band_vs_dip.png', [
         (0, 7, "On a plane, every position in this band is the edge for some limit of vision between 350 km and infinity."),
         (7, 14, "The sphere's line is at the bottom of the same band. The white band is what both models predict.")])
-    add(card, 't5', 11, [('Card', "The two cameras agree\\N\\N\\N\\N"),
-                         ('Card2', "\\N\\NAfter correction the two cameras give the same dip within 0.3°\\Nat the top of the flight. That checks the lens work.\\N\\N"
-                                   "Both cameras record the same band,\\Nand both models predict that band.")])
+    add(card, 'r2j', 11, [('Card', "The two cameras agree\\N\\N\\N\\N"),
+                          ('Card2', "\\N\\NAfter correction the two cameras give the same dip within 0.3°\\Nat the top of the flight. That checks the lens work.\\N\\N"
+                                    "Both cameras record the same band,\\Nand both models predict that band.")])
+    add(card, 'r2k', 14, [('Card', "What a test of shape from the horizon needs\\N\\N\\N\\N\\N\\N"),
+                          ('Card2', "\\N\\NAn edge whose angle can be read to a few minutes of arc.\\N\\NAn altitude for every frame.\\N\\N"
+                                    "The growth of the dip with altitude.\\N\\N{\\c&HFFFFFF&\\b1}This footage has a band about 6° wide and two stated altitudes.")])
+    add(card, 'r2l', 9, [('Card', "Claim 2 does not hold\\N\\N\\N"),
+                         ('Card2', "\\N\\NThe curve is the edge of a band of contrast reduction.\\NThe band does not show which surface is under it.")])
 
-    add(logo_card, 'ch5', 3, 'What a test of shape needs')
-    add(card, 't6', 13, [('Card2', "An edge whose angle can be read to a few minutes of arc.\\N\\NAn altitude for every frame.\\N\\N"
-                                   "The growth of the dip with altitude.\\N\\N\\N{\\c&HFFFFFF&\\b1}This footage has a band about 6° wide and two stated altitudes.")])
-    add(card, 't7', 12, [('Card', "Finding\\N\\N\\N\\N\\N"),
-                         ('Card2', "\\N\\NThe camera does not distort the image. Claim 1 holds.\\N\\N"
-                                   "The footage records a band of contrast reduction.\\NIt does not determine the shape of the Earth.")])
-    add(card, 't8', 9, [('Card2', "The curvature of a surface can be found from measurements\\Nmade on the surface itself, without a horizon.\\N\\N"),
-                        ('Src', "Gauss, C. F. (1828). Disquisitiones generales circa superficies curvas. Göttingen: Dieterich.")])
+    # ---- conclusion
+    add(logo_card, 'cc', 3.5, 'Conclusion')
+    add(card, 'cc1', 12, [('Card', "Conclusion\\N\\N\\N\\N\\N"),
+                          ('Card2', "\\N\\NThe camera does not distort the image. Claim 1 holds.\\N\\N"
+                                    "The footage records a band of contrast reduction.\\NIt does not determine the shape of the Earth.")])
+
+    # ---- what does measure shape
+    add(logo_card, 'g0', 3.5, 'Curvature measured on the surface')
+    add(page, 'g1', 'gauss1827_art12_theorem_p20.png', [(225, 68, 1351, 236)], 20, [
+        (0, 9, "\"...for finding the measure of curvature there is no need of finite formulæ [...]\\Nthe general expression for the magnitude of any linear element is sufficient.\""),
+        (9, 17, "A linear element is a small length on the surface. Gauss shows that lengths measured on the surface are enough to find its curvature.")])
+    add(page, 'g2', 'gauss1827_art12_theorem_p20.png', [(225, 692, 1351, 774)], 20, [
+        (0, 8, "\"THEOREM. If a curved surface is developed upon any other surface whatever,\\Nthe measure of curvature in each point remains unchanged.\""),
+        (8, 16, "To develop a surface is to bend it onto another without stretching. Every length on it stays the same, so its curvature stays the same.")])
+    add(page, 'g3', 'gauss1827_art12_developable_p21.png', [(55, 241, 1170, 348)], 21, [
+        (0, 9, "\"Surfaces developable upon a plane [...] Our theory shows at once that the measure of curvature at every point of such surfaces is equal to zero.\""),
+        (9, 17, "A plane has curvature zero. A sphere does not. No bending without stretching turns one into the other,\\Nso the lengths on the ground tell them apart.")])
+    add(page, 'g4', 'gauss1827_art20_p30.png', [(256, 1071, 1384, 1273)], 30, [
+        (0, 10, "\"The excess over 180° of the sum of the angles of a triangle formed by shortest lines on a concavo-concave curved surface [...] is measured by the area of the part of the sphere which corresponds [...] to that triangle\""),
+        (10, 19, "On a plane the three angles of a triangle add to 180°. On a curved surface the sum is different,\\Nand the difference grows with the triangle. Surveyors measure those angles on the ground.")])
+    add(page, 'g5', 'gauss1827_art28_triangle_p43.png', [(73, 384, 1193, 526)], 43, [
+        (0, 10, "\"...in the greatest of the triangles which we have measured in recent years, namely, that between the points Hohehagen, Brocken, Inselberg, where the excess of the sum of the angles was 14\".85348\""),
+        (10, 18, "Gauss measured this triangle in the survey of Hanover. Its sides are about 107, 85 and 69 km (translators' note, p. 77).")])
+    add(head, 'g6', 'A survey that measured it', 'Spain to Algeria, 1879: the data, the reductions and the result')
+    add(own_clip, 'g7a', 4.0, 11.5)
+    add(own_clip, 'g7b', 177.5, 198.5)
+    add(own_clip, 'g7c', 201.5, 220.5)
+    add(own_clip, 'g7d', 255.5, 270.5)
+    add(own_clip, 'g7e', 293.5, 311.5)
+    add(card, 'g8', 10, [('Card2', "This method uses lengths and angles measured on the ground.\\N\\NIt does not use a horizon, and it does not use a camera.")])
     add(logo_card, 'l9', 4)
 
     lst = os.path.join(OUT, 'list.txt')
