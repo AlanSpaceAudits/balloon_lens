@@ -204,6 +204,8 @@ pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;
 </ul>
 <p><b>The two lenses agree, and that does not separate the models.</b> Camera A and camera B give the same dip after correction. That is a good check of the lens work. It shows that both cameras see the same band. Optics on a plane predicts the same band, so the agreement cannot falsify either model.</p>
 <p><b>The band is as wide as the quantity under test.</b> At the top of the flight the change from dark sky to the peak of the band covers about 6° to 9° (section 7). The predicted geometric dip is 5.99°. The measured dip is 3.4° to 3.6° and moves by about 1° up or down with the brightness level chosen (section 6). At the lowest level it is negative for the first half of the ascent. The position of the edge inside the band is a choice made by the detector or by the eye.</p>
+<figure><img loading="lazy" src="site/img/claim_band_vs_dip.png" alt="Camera B frame near the burst with the band, the three detector edges and the sphere geometric dip drawn on it"><figcaption>Camera B, flight time 2:00:34. White dotted lines: the 10 % level and the peak of the band, 5.7° apart in this frame. Solid lines: the fitted edge at the 0.3, 0.5 and 0.7 brightness levels, with dips of 2.58°, 3.41° and 4.51°. Green dashed line: 0°, the plane at right angles to the axis of the circle fitted at the 0.5 level. Red dashed line: 5.99° below that plane. Columns on the right where the sun glare lifts the 10 % point are not drawn.</figcaption></figure>
+<figure><img loading="lazy" src="site/img/claim_dip_vs_level.png" alt="Measured dip against flight time for three brightness levels, both cameras"><figcaption>Measured dip from section 6 against flight time, for the three brightness levels. The spread between the 0.3 and 0.7 levels is about 2° at every flight time. The star is the sphere geometric dip at the stated burst altitude.</figcaption></figure>
 <p><b>What a real test needs.</b> To quantify anything, we need measured angles and the growth of the dip with altitude. On a sphere the dip grows with the square root of the altitude. With a limit of vision it grows as arctan(h / D), and D changes with the air along the path. That test needs a hard edge whose angle can be read to a few minutes of arc, and an altitude for every frame. Contrast reduction removes the hard edge. This footage has a diffuse band and two stated altitudes.</p>
 <p><b>Conclusion.</b> A camera on a balloon, corrected or not, records a band of contrast reduction. That band cannot give a definitive answer on shape.</p>
 <p class="sub">Bohren, C. F., &amp; Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? <i>American Journal of Physics</i>, 54(3), 222-227.</p>
@@ -215,6 +217,7 @@ process.py        correction, stills, clips, horizon measurement -> results_*.js
 table_check.py    table edge measurement           -> table_check.json
 band.py           width of the brightness band     -> band.json
 band_figures.py   figures and example column       -> band_example.json
+claim_figures.py  figures for section 9
 build_report.py   builds this page</pre>
 </main>
 <script>
