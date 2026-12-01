@@ -7,12 +7,13 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v8.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v9.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
 SILENCE = ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
-TITLE = "Jack Gordon, \"I Sent a Flat Earther's Camera to Space\""
+TITLE = "Jack Gordon (youtube.com/@JackGordon), \"I Sent a Flat Earther's Camera to Space\""
+WM = 'ACRG Review'      # mark on every scene that is ours
 WORDS = json.load(open(os.path.join(HERE, 'words.json')))
 FIX = {'bull.': 'bowl.', 'J.': '', '[music]': '', 'uh': ''}     # ASR spelling fixes only
 
@@ -97,7 +98,7 @@ def card(name, T, lines):
         '-vf', f"ass={ass(name, text)}", '-t', str(T), *ENC, part(name))
 
 
-def still(name, png, caps, tag='ACRG analysis'):
+def still(name, png, caps, tag=WM + ': analysis'):
     T = caps[-1][1]
     text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', tag)
     run('-loop', '1', '-framerate', str(FPS), '-i', os.path.join(ROOT, 'site', 'img', png), *SILENCE,
@@ -109,7 +110,7 @@ def wipe(name, seg, caps):
     """Moving split: left of the line is the upload, right is the corrected frame."""
     T = caps[-1][1]
     p = f"W*(0.5+0.36*sin(2*PI*T/{T}))"
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', 'ACRG analysis')
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', WM + ': analysis')
     text += ev(0, T, 'Lab', '{\\an7\\pos(40,110)}As uploaded') + ev(0, T, 'Lab', '{\\an9\\pos(1880,110)}Lens corrected')
     run('-i', os.path.join(ROOT, 'seg', seg + '.mp4'), '-i', os.path.join(ROOT, 'site', 'clips', seg + '_corrected.mp4'), *SILENCE,
         '-filter_complex', f"[0:v]fps={FPS},format=gbrp[a];[1:v]fps={FPS},format=gbrp[b];"
@@ -119,7 +120,7 @@ def wipe(name, seg, caps):
 
 def pair(name, left, right, caps):
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps)
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', '{\\an9\\pos(1900,14)}' + WM + ': analysis')
     for x, cam in ((20, 'A'), (976, 'B')):
         text += ev(0, T, 'Lab', f'{{\\an7\\pos({x},14)}}Camera {cam}, as uploaded') + ev(0, T, 'Lab', f'{{\\an7\\pos({x},555)}}Camera {cam}, lens corrected')
     u = lambda s: os.path.join(ROOT, 'seg', s + '.mp4')
@@ -135,6 +136,7 @@ BF = "Bohren, C. F., & Fraser, A. B. (1986). At what altitude does the horizon c
 GAUSS = "Gauss, C. F. (1902). General investigations of curved surfaces of 1827 and 1825 (J. C. Morehead & A. M. Hiltebeitel, Trans.). Princeton University Library."
 SHOTS = '/home/alan/claude/gauss_egregium/project_sources/shots'
 BFP = os.path.join(HERE, 'src_pages', '')     # pages of the paper rendered at 250 dpi
+SUPPORT = '/home/alan/claude/gauss_egregium/videos/montage/cards/support.png'     # ACRG Ko-fi outro card
 FOUR_PEAKS = '/home/alan/claude/gauss_egregium/videos/jonction_1879/Four Peaks Across the Sea - v1.mp4'
 
 
@@ -152,7 +154,7 @@ def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
     y0 = max(0, min(im.shape[0] - ch, yc - ch // 2)); im = im[y0:y0 + ch]
     png = os.path.join(OUT, name + '.png'); cv2.imwrite(png, im)
     T = caps[-1][1]
-    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', 'Source page')
+    text = ''.join(ev(a, b, 'Cap', x) for a, b, x in caps) + ev(0, T, 'TagC', WM + ': source page')
     text += ev(0, T, 'Src', '{\\an9\\pos(1890,34)}' + (cite or GAUSS.split(' Princeton')[0]) + f' p. {page_no}.')
     run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
         '-vf', f"scale=w=1700:h=730:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:85+(730-ih)/2:color={BG},"
@@ -161,7 +163,7 @@ def page(name, shot, boxes, page_no, caps, cite=None, xr=None):
 
 def own_clip(name, a, b):
     """Excerpt of an earlier ACRG video, with its own captions and audio."""
-    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1890,30)}ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
+    text = ev(0, b - a, 'TagC', '{\\an9\\pos(1890,30)}' + WM + ': from ACRG, "Four Peaks Across the Sea" (1879 Spain-Algeria junction)')
     run('-ss', str(a), '-t', str(b - a), '-i', FOUR_PEAKS,
         '-filter_complex', f"[0:v:0]scale=1920:1080,setsar=1,fps={FPS},ass={ass(name, text)},"
                            f"fade=t=in:st=0:d=0.3,fade=t=out:st={b - a - 0.3}:d=0.3[v]",
@@ -274,7 +276,7 @@ def slide(name, T, bg, kicker, title, sub='', maxw=1150):
     b, t = slide_art(name, bg, kicker, title, sub, maxw); n = int(T * FPS)
     run('-loop', '1', '-framerate', str(FPS), '-i', b, '-loop', '1', '-framerate', str(FPS), '-i', t, *SILENCE,
         '-filter_complex', f"[0:v]scale=3840:2160,zoompan=z='1+0.06*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps={FPS}[b];"
-                           f"[b][1:v]overlay=0:0,setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4[v]",
+                           f"[b][1:v]overlay=0:0,setsar=1,ass={ass(name, ev(0, T, 'TagC', WM))},fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4[v]",
         '-map', '[v]', '-map', '2:a', '-t', str(T), *ENC, part(name))
 
 
@@ -326,6 +328,12 @@ def title_card(name, T):
         '-vf', f"setsar=1,fade=t=in:st=0:d=0.4,fade=t=out:st={T - 0.4}:d=0.4", '-t', str(T), *ENC, part(name))
 
 
+def image_part(name, T, png):
+    """A finished 1920x1080 card, faded in and out."""
+    run('-loop', '1', '-framerate', str(FPS), '-i', png, *SILENCE,
+        '-vf', f"scale=1920:1080,setsar=1,fade=t=in:st=0:d=0.5,fade=t=out:st={T - 0.6}:d=0.6", '-t', str(T), *ENC, part(name))
+
+
 def head(name, title, sub=''):
     card(name, 3.5, [('Card', title + ('\\N\\N' if sub else '')), ('Card2', '\\N\\N' + sub)] if sub else [('Card', title)])
 
@@ -348,10 +356,12 @@ def main():
     add(src_clip, 'c1c', 354.9, 358.2)
     add(src_clip, 'c1d', 621.5, 631.5)
     add(slide, 'r1', 3.5, 'split', 'Review of claim 1', 'Measuring the two lenses')
-    add(card, 'r1a', 13, [('Card', "How the lenses were measured\\N\\N\\N\\N\\N\\N"),
-                          ('Card2', "\\N\\NThe clouds and ground are more than 30 km from the cameras.\\NThe image change between two frames is a camera rotation.\\N\\N"
-                                    "Cloud features were tracked across 226 frame pairs for each camera,\\Nand the lens projection was fitted to them.\\N\\N"
-                                    "Fit error: 0.78 px and 0.50 px. The horizon was not used.")])
+    add(slide, 'r1a', 13, 'B_5400_before.jpg', 'Review of claim 1', 'How the lenses were measured',
+        'The clouds and ground are more than 30 km from the cameras.\n'
+        'The image change between two frames is a camera rotation.\n'
+        'Cloud features were tracked across 226 frame pairs for each camera,\n'
+        'and the lens projection was fitted to them.\n'
+        'Fit error: 0.78 px and 0.50 px. The horizon was not used.', 1500)
     add(wipe, 'r1b', 'A_6300', [(0, 4.1, "Camera A, the \"linear\" camera. Flight time 1:45."),
                                 (4.1, 8.2, "Measured field of view 85.1° x 54.7°. Rectilinear within 1.2 px.\\NThe correction changes almost nothing.")])
     add(wipe, 'r1c', 'B_6300', [(0, 4.1, "Camera B, the \"ultrawide\" camera. Measured field of view 117.9° x 69.1°. A fisheye."),
@@ -385,19 +395,26 @@ def main():
     add(page, 'r2g', BFP + 'bf_p2.png', [(1665, 590, 1882, 627), (1040, 627, 1882, 664), (1040, 664, 1882, 703), (1040, 703, 1882, 740), (1040, 740, 1500, 779)], 223, [
         (0, 12, "\"On a clear day you cannot see forever, even on a flat earth: 330 km is the greatest distance at which an object can be seen against the horizon sky on the clearest possible day at sea level, assuming a contrast threshold of 2%.\"")],
         BF, (960, 2018))
-    add(card, 'r2h', 16, [('Card', "Plane with a limit of vision D\\N\\N\\N\\N\\N\\N\\N"),
-                          ('Card2', "\\NFrom a height h, the edge of what can be seen is a circle\\Narctan(h/D) below eye level.\\N\\N"
-                                    "At h = 35.0 km:\\ND = 776 km: 2.58°      D = 587 km: 3.41°\\ND = 444 km: 4.51°      D = 330 km: 6.05°\\N\\N"
-                                    "Sphere, R = 6371 km: 5.99°")])
+    add(slide, 'r2h', 16, 'A_4500_after.jpg', 'Review of claim 2', 'Plane with a limit of vision D',
+        'From a height h, the edge of what can be seen is a circle\n'
+        'arctan(h/D) below eye level.\n'
+        'At h = 35.0 km:\n'
+        'D = 776 km: 2.58°      D = 587 km: 3.41°\n'
+        'D = 444 km: 4.51°      D = 330 km: 6.05°\n'
+        'Sphere, R = 6371 km: 5.99°', 1500)
     add(still, 'r2i', 'claim_band_vs_dip.png', [
         (0, 7, "On a plane, every position in this band is the edge for some limit of vision between 350 km and infinity."),
         (7, 14, "The sphere's line is at the bottom of the same band. The white band is what both models predict.")])
-    add(card, 'r2j', 11, [('Card', "The two cameras agree\\N\\N\\N\\N"),
-                          ('Card2', "\\N\\NAfter correction the two cameras give the same dip within 0.3°\\Nat the top of the flight. That checks the lens work.\\N\\N"
-                                    "Both cameras record the same band,\\Nand both models predict that band.")])
-    add(card, 'r2k', 14, [('Card', "What a test of shape from the horizon needs\\N\\N\\N\\N\\N\\N"),
-                          ('Card2', "\\N\\NAn edge whose angle can be read to a few minutes of arc.\\N\\NAn altitude for every frame.\\N\\N"
-                                    "The growth of the dip with altitude.\\N\\N{\\c&HFFFFFF&\\b1}This footage has a band about 6° wide and two stated altitudes.")])
+    add(slide, 'r2j', 11, 'B_5400_after.jpg', 'Review of claim 2', 'The two cameras agree',
+        'After correction the two cameras give the same dip within 0.3°\n'
+        'at the top of the flight. That checks the lens work.\n'
+        'Both cameras record the same band,\n'
+        'and both models predict that band.', 1500)
+    add(slide, 'r2k', 14, 'A_3600_after.jpg', 'Review of claim 2', 'What a test of shape from the horizon needs',
+        'An edge whose angle can be read to a few minutes of arc.\n'
+        'An altitude for every frame.\n'
+        'The growth of the dip with altitude.\n'
+        'This footage has a band about 6° wide and two stated altitudes.', 1500)
     add(slide, 'r2l', 9, 'B_6900_after.jpg', 'Review of claim 2', 'Claim 2 does not hold',
         'The curve is the edge of a band of contrast reduction.\nThe band does not show which surface is under it.', 1500)
 
@@ -434,7 +451,10 @@ def main():
         'On a flat surface the angles of a triangle add to 180°.\n'
         'On a curved surface they do not, and the excess gives the curvature.\n'
         'This method does not use a horizon or a camera.', 1500)
-    add(logo_card, 'l9', 4)
+    add(slide, 'g9', 9, 'grid', 'Project repository', 'The data, the code and the report',
+        'github.com/AlanSpaceAudits/balloon_lens\n'
+        'Lens calibration, the corrected frames and every measurement in this review.', 1500)
+    add(image_part, 'ko', 10, SUPPORT)
 
     lst = os.path.join(OUT, 'list.txt')
     open(lst, 'w').write(''.join(f"file '{n}.mp4'\n" for n in P))
