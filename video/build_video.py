@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v4.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v5.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -285,12 +285,13 @@ def thumb_png():
     g = np.asarray(src.convert('L')).astype(float)
     im = ImageEnhance.Contrast(ImageEnhance.Color(src).enhance(1.5)).enhance(1.15)
     d = ImageDraw.Draw(im, 'RGBA')
-    # the band in one column: 10 % level to peak, as in the report
+    # the band in one column: 10 % level to 90 % level
     x = 1560; col = np.convolve(g[:, x - 3:x + 4].mean(1), np.ones(7) / 7, 'same')
     pk = 300 + int(col[300:720].argmax()); lo = col[40:pk].min()
     top = int(np.argmax(col[40:] > lo + 0.1 * (col[pk] - lo))) + 40
     w = json.load(open(os.path.join(ROOT, 'band.json')))
-    deg = next(r['w10_peak'] for r in w if r['name'] == 'A_6900')
+    deg = next(r['w10_90'] for r in w if r['name'] == 'A_6900')
+    pk = top + int(np.argmax(col[top:pk + 1] > lo + 0.9 * (col[pk] - lo)))      # bracket ends at the 90 % level, as in the video
     d.line([(x, top), (x, pk)], fill=GOLD, width=10)
     for yy in (top, pk): d.line([(x - 34, yy), (x + 34, yy)], fill=GOLD, width=10)
     fb = lambda s: ImageFont.truetype(BEBAS, s)
@@ -301,7 +302,7 @@ def thumb_png():
     im.paste(lg, (80, 1080 - lg.height - 60), lg)
     d.text((340, 1080 - 60 - lg.height // 2 - 38), "ACRG REVIEW", font=fb(110), fill=(255, 255, 255), anchor='lm', stroke_width=6, stroke_fill=(0, 0, 0))
     d.text((342, 1080 - 60 - lg.height // 2 + 48), "BALLOON FOOTAGE, LENS CORRECTED", font=ImageFont.truetype(RCB, 46), fill=TEAL, anchor='lm', stroke_width=4, stroke_fill=(0, 0, 0))
-    p = os.path.join(HERE, 'thumbnail_v3.png'); im.save(p); return p
+    p = os.path.join(HERE, 'thumbnail_v5.png'); im.save(p); return p
 
 
 def thumb(name, T):
@@ -419,7 +420,7 @@ def main():
 
     lst = os.path.join(OUT, 'list.txt')
     open(lst, 'w').write(''.join(f"file '{n}.mp4'\n" for n in P))
-    run('-f', 'concat', '-safe', '0', '-i', lst, '-i', os.path.join(HERE, 'thumbnail_v3.png'), '-map', '0', '-map', '1',
+    run('-f', 'concat', '-safe', '0', '-i', lst, '-i', os.path.join(HERE, 'thumbnail_v5.png'), '-map', '0', '-map', '1',
         '-c', 'copy', '-c:v:1', 'png', '-disposition:v:1', 'attached_pic', '-movflags', '+faststart', FINAL)   # cover art
     print(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', FINAL],
                          capture_output=True, text=True).stdout.strip())
