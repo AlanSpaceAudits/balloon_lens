@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon footage lens correction: before and after</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--dim:#9aa4af;--acc:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:1.7rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:44px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+p,li{max-width:78ch}
+.sub{color:var(--dim);margin:0 0 20px}
+a{color:var(--acc)}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+.stage{position:relative;background:#000;aspect-ratio:16/9;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:crosshair}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#after{clip-path:inset(0 0 0 50%)}
+#divider{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:50%;pointer-events:none}
+.tag{position:absolute;top:10px;padding:2px 9px;background:#000a;border-radius:4px;font-size:.8rem;pointer-events:none}
+#tb{left:10px}#ta{right:10px}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.bar input[type=range]{flex:1;min-width:200px;accent-color:var(--acc)}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 11px;font:inherit;cursor:pointer}
+button.on{border-color:var(--acc);color:var(--acc)}
+.thumbs{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:6px}
+.thumbs button{padding:0;overflow:hidden;position:relative;aspect-ratio:16/9}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:0;bottom:0;background:#000b;font-size:.68rem;padding:0 4px}
+.rowlab{color:var(--dim);font-size:.85rem;margin:12px 0 0}
+#meta{color:var(--dim);font-size:.92rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;margin:12px 0;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:5px 10px;text-align:right;white-space:nowrap}
+thead th{background:var(--panel);text-align:center}
+tbody th{text-align:left;font-weight:500}
+td.nm{text-align:center;color:var(--dim)}
+pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:.88rem}
+@media(max-width:760px){.thumbs{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Balloon footage lens correction: before and after</h1>
+<p class="sub">Twenty timestamped frames from a high-altitude balloon flight, each shown as uploaded and after lens correction, with the method and the measurements.</p>
+
+<div class="stage" id="stage">
+  <img id="before" alt="Frame as uploaded">
+  <img id="after" alt="Frame after lens correction">
+  <canvas id="ruler" width="1920" height="1080"></canvas>
+  <div id="divider"></div>
+  <span class="tag" id="tb">Before</span><span class="tag" id="ta">After</span>
+</div>
+<div class="bar">
+  <input type="range" id="split" min="0" max="100" value="50" aria-label="Before and after split">
+  <button id="clear">Clear ruler</button>
+</div>
+<div id="meta"></div>
+<p class="rowlab">Camera A (linear setting)</p>
+<div class="thumbs" id="thA"></div>
+<p class="rowlab">Camera B (wide setting, films camera A)</p>
+<div class="thumbs" id="thB"></div>
+<p class="sub" style="margin-top:14px">Move the slider to compare. Click two points on the image to draw a straight ruler line. Keys: left and right arrows change the frame.</p>
+
+<h2>1. Source material</h2>
+<ul>
+<li>Flight footage: <a href="https://youtu.be/{{VID}}">youtu.be/{{VID}}</a>, 5 h 01 min, downloaded at 1920 x 1080, 24 frames per second.</li>
+<li>Context video with the launch, the table test and the recovery: <a href="https://youtu.be/0NNTmCfn7KQ">youtu.be/0NNTmCfn7KQ</a>.</li>
+</ul>
+<p>The flight upload contains two recordings one after the other. Camera A runs from 0:00:00 to about 2:30:20. Camera B runs from about 2:30:25 to the end. The balloon burst is at about 2:01:00 in camera A and 4:31:25 in camera B, so camera B time is camera A time plus 2:30:25. Ten flight times were sampled from each camera at the same moments of the flight. Each sample is an 8 second clip. The still shown above is the frame 4 seconds into the clip.</p>
+
+<h2>2. Cameras</h2>
+<p>The context video names the two cameras "linear" and "ultrawide". Camera B films the back of camera A, so both point the same way. Camera A sits in a case marked "re-fuel" with the hand-written label B101. The camera model is not stated in either video. The lens projection of each camera was measured from the footage (section 3) and the correction uses the measured projection only.</p>
+
+<h2>3. Lens calibration method</h2>
+<p>At altitude the clouds and ground are more than 30 km from the cameras. The payload swings and turns, and its position changes by a few metres per second. The image change between two nearby frames is therefore a camera rotation, with parallax below 0.1 pixel. A rotation moves every image point in a way that depends only on the lens projection. This lets the footage calibrate its own lens. The horizon is not used in the calibration.</p>
+<ol>
+<li>Clips at flight times 1:00:00, 1:15:00, 1:30:00, 1:45:00 and 1:55:00 were used for each camera.</li>
+<li>SIFT features were found on every 12th frame and matched between frames 12, 24, 48 and 96 frames apart. Camera A's body, the boom and the case edge were masked in camera B.</li>
+<li>Matches were filtered with RANSAC. Pairs with a median image shift below 25 pixels were dropped.</li>
+<li>The lens model is <code>r = f (θ + k1 θ³ + k2 θ⁵)</code>, where θ is the angle from the optical axis and r is the distance from the image centre in pixels. An ideal rectilinear lens has k1 = +0.3333 and k2 = +0.1333. An ideal equidistant fisheye has k1 = k2 = 0.</li>
+<li>For each trial (f, k1, k2), the best rotation for each frame pair was computed and the points were reprojected. A robust least-squares fit minimised the reprojection error in pixels over all pairs. Five different starting values gave the same result for both cameras.</li>
+<li>The ± value on f is the standard deviation over 20 bootstrap resamples of the frame pairs.</li>
+</ol>
+
+<h2>4. Calibration results</h2>
+<div class="tw"><table>
+<thead><tr><th>Camera</th><th>f (px)</th><th>k1</th><th>k2</th><th>Horizontal FOV</th><th>Vertical FOV</th><th>Diagonal FOV</th><th>Frame pairs</th><th>RMS error (px)</th></tr></thead>
+<tbody>
+<tr><th>A</th>{{CAL_A}}</tr>
+<tr><th>B</th>{{CAL_B}}</tr>
+</tbody></table></div>
+<div class="tw"><table>
+<thead><tr><th>Camera</th><th>Largest departure from an ideal rectilinear lens</th><th>Bow of a straight line along the top frame edge</th></tr></thead>
+<tbody>
+<tr><th>A</th><td>1.2 px</td><td>1.9 px</td></tr>
+<tr><th>B</th><td>295.5 px</td><td>105.7 px</td></tr>
+</tbody></table></div>
+<p>Camera A is rectilinear to within 1.2 pixels across the frame. Camera B is a fisheye projection. It is closest to a stereographic projection (largest departure 19.0 px).</p>
+
+<h2>5. Correction</h2>
+<p>Each frame is remapped to an ideal rectilinear projection, in which every straight line in the scene is a straight line in the image. Camera A is remapped at its own focal length, 1044.3 px. Camera B is remapped at 785 px, which keeps the full frame height and gives a horizontal field of view of 101.4°. Resampling is Lanczos. No other processing is applied.</p>
+<p>Corrected 8 second clips for all twenty samples are in <code>site/clips</code>. The link under the viewer opens the clip for the selected frame.</p>
+
+<h2>6. Horizon measurement</h2>
+<p>The measurement is made on the uploaded frames, with the calibrated lens model, as follows.</p>
+<ol>
+<li>In each image column, the detector finds the dark sky level and the peak brightness of the bright band above the surface. The edge point is where the brightness first reaches a set fraction of the way from the sky level to that peak.</li>
+<li>Each edge point is converted to a direction in space with the lens model.</li>
+<li>A circle on the unit sphere is fitted to the directions. The dip is the angle by which this circle lies below a great circle. A straight line in a rectilinear image is a great circle, so its dip is 0°.</li>
+<li>The value listed is the median over 24 frames of the clip.</li>
+</ol>
+<p>The edge is a gradual change in brightness, and the result depends on the fraction chosen. The table lists three fractions: 0.3, 0.5 and 0.7. Frames with a bright sky have no dark sky level and are listed as not measured.</p>
+<div class="tw"><table>
+<thead>
+<tr><th rowspan="2">Flight time</th><th colspan="3">Camera A dip (°)</th><th colspan="3">Camera B dip (°)</th></tr>
+<tr><th>0.3</th><th>0.5</th><th>0.7</th><th>0.3</th><th>0.5</th><th>0.7</th></tr>
+</thead>
+<tbody>
+{{ROWS}}</tbody></table></div>
+<p>The burst is at about 2:01:00. The rows at 2:00:34 and earlier are the ascent, and 2:05:04 is the descent.</p>
+<p>Reference values. For a plane, the vanishing line is a great circle, dip 0°. For a sphere of radius 6371 km seen from height h, the geometric dip of the surface horizon is arccos(R / (R + h)). The context video gives the burst altitude as 114,800 ft ({{HKM}} km), for which this is {{REF}}°.</p>
+
+<h2>7. Table edge test</h2>
+<p>Before launch, the context video shows camera A's view of a folding table edge (1:17 to 1:26). In the frame at 1:20 the lower edge of the right table half was measured over {{TLEN}} px (at 1920 px frame width). Its departure from a straight line is {{TSAG}} px. The other edge sections in that test have shadows and objects across them and were not measured.</p>
+
+<h2>8. Files</h2>
+<pre>lens.py           lens model, pixel to ray, remap tables
+calib.py          rotation-only self-calibration   -> calib_A.json, calib_B.json
+process.py        correction, stills, clips, horizon measurement -> results_*.json
+table_check.py    table edge measurement           -> table_check.json
+build_report.py   builds this page</pre>
+</main>
+<script>
+const S={{SEGS}};
+let cur=0;
+const $=id=>document.getElementById(id), cv=$('ruler'), cx=cv.getContext('2d');
+let pts=[];
+function draw(){cx.clearRect(0,0,1920,1080);if(!pts.length)return;cx.strokeStyle='#ff3b30';cx.fillStyle='#ff3b30';cx.lineWidth=2;
+  for(const p of pts){cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fill()}
+  if(pts.length==2){cx.beginPath();cx.moveTo(...pts[0]);cx.lineTo(...pts[1]);cx.stroke()}}
+function show(i){cur=(i+S.length)%S.length;const s=S[cur];
+  $('before').src=`site/img/${s.name}_before.jpg`;$('after').src=`site/img/${s.name}_after.jpg`;
+  $('meta').innerHTML=`Camera ${s.cam}, flight time ${s.flight}. Source: <a href="https://youtu.be/{{VID}}?t=${s.t}">video at ${s.video}</a>. <a href="site/clips/${s.name}_corrected.mp4">Corrected clip</a>.`;
+  document.querySelectorAll('.thumbs button').forEach((b,j)=>b.classList.toggle('on',j==cur));pts=[];draw()}
+S.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<img loading="lazy" src="site/img/${s.name}_before.jpg" alt=""><span>${s.flight}</span>`;
+  b.title=`Camera ${s.cam}, flight time ${s.flight}`;b.onclick=()=>show(i);$(s.cam=='A'?'thA':'thB').append(b)});
+$('split').oninput=e=>{const v=e.target.value;$('after').style.clipPath=`inset(0 0 0 ${v}%)`;$('divider').style.left=v+'%'};
+$('stage').onclick=e=>{const r=cv.getBoundingClientRect();if(pts.length==2)pts=[];
+  pts.push([(e.clientX-r.left)/r.width*1920,(e.clientY-r.top)/r.height*1080]);draw()};
+$('clear').onclick=()=>{pts=[];draw()};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.key=='ArrowRight')show(cur+1);if(e.key=='ArrowLeft')show(cur-1)});
+show(6);
+</script>
+</body>
+</html>

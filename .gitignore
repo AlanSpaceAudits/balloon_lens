@@ -2,3 +2,6 @@ dl/
 seg/
 *.log
 __pycache__/
+debug/
+table/
+scout/

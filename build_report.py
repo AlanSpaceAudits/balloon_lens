@@ -1,0 +1,41 @@
+"""Build balloon_lens_before_after.html from the calibration and measurement files."""
+import json, math
+A, B = json.load(open("calib_A.json")), json.load(open("calib_B.json"))
+R = {k: json.load(open(f"results_{k}.json")) for k in ("0.3", "0.5", "0.7")}
+T = json.load(open("table_check.json"))["t_80_right"]
+VID = "6qv5qJnZ3x8"
+hms = lambda s: f"{s//3600}:{s%3600//60:02d}:{s%60:02d}"
+
+segs = [dict(name=r["name"], cam=r["cam"], flight=hms(r["flight_s"] + 4), video=hms(r["video_s"]), t=r["video_s"])
+        for r in R["0.5"]]
+
+
+def dip(i):
+    out = []
+    for k in R:
+        r = R[k][i]
+        out.append(None if r["n_frames"] < 12 or r["dip_med"] is None else r["dip_med"])
+    return out
+
+
+rows = ""
+for i in range(10):
+    a, b = dip(i), dip(i + 10)
+    cell = lambda d: "".join(f"<td>{'not measured' if v is None else f'{v:+.2f}'}</td>" if j == 0 or v is not None
+                             else "<td></td>" for j, v in enumerate(d)) if any(v is not None for v in d) \
+        else "<td colspan=3 class=nm>not measured</td>"
+    rows += f"<tr><th>{segs[i]['flight']}</th>{cell(a)}{cell(b)}</tr>\n"
+
+Rk, h = 6371.0, 114800 * 0.3048 / 1000
+ref = math.degrees(math.acos(Rk / (Rk + h)))
+cal = lambda c: (f"<td>{c['f']:.1f} ± {c['sd'][0]:.1f}</td><td>{c['k1']:+.4f}</td><td>{c['k2']:+.4f}</td>"
+                 f"<td>{c['hfov']:.2f}°</td><td>{c['vfov']:.2f}°</td><td>{c['dfov']:.2f}°</td>"
+                 f"<td>{c['pairs']}</td><td>{c['rms_px']:.2f}</td>")
+
+html = open("report_template.html").read()
+for k, v in dict(SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
+                 TSAG=f"{abs(T['sagitta_px']):.1f}", TLEN=str(T["length_px"]), VID=VID).items():
+    html = html.replace("{{" + k + "}}", v)
+assert "{{" not in html
+open("balloon_lens_before_after.html", "w").write(html)
+print("ok", len(html))
