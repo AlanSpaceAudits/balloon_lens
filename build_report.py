@@ -36,8 +36,12 @@ BD = json.load(open("band.json"))
 bc = lambda r: (f"<td>{r['w10_90']:.1f}</td><td>{r['w50_peak']:.1f}</td>" if "w10_90" in r else "<td colspan=2 class=nm>not measured</td>")
 band = "".join(f"<tr><th>{segs[i]['flight']}</th>{bc(BD[i])}{bc(BD[i+10])}</tr>\n" for i in range(10))
 d330 = math.degrees(math.atan(h / 330)); d35 = h / math.tan(math.radians(3.5))
+EX = json.load(open("band_example.json"))
+ex = lambda c, k: (lambda L: f"<td>{L['brightness']:.0f}</td><td>{L['row']}</td><td>{L['elev']:+.2f}</td>")(EX[c]["levels"][k])
+exrows = f"<tr><th>Dark sky level</th><td>{EX['A']['sky']:.0f}</td><td></td><td></td><td>{EX['B']['sky']:.0f}</td><td></td><td></td></tr>\n"
+exrows += "".join(f"<tr><th>{k}</th>{ex('A', k)}{ex('B', k)}</tr>\n" for k in ("10 %", "50 %", "90 %", "peak"))
 html = open("report_template.html").read()
-for k, v in dict(BAND=band, D330=f"{d330:.2f}", D35=f"{d35:.0f}", SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
+for k, v in dict(EXROWS=exrows, AX=str(EX["A"]["x"]), BX=str(EX["B"]["x"]), ADPP=f"{EX['A']['dpp']:.3f}", BDPP=f"{EX['B']['dpp']:.3f}", BAND=band, D330=f"{d330:.2f}", D35=f"{d35:.0f}", SEGS=json.dumps(segs), CAL_A=cal(A), CAL_B=cal(B), ROWS=rows, REF=f"{ref:.2f}", HKM=f"{h:.1f}",
                  TSAG=f"{abs(T['sagitta_px']):.1f}", TLEN=str(T["length_px"]), VID=VID).items():
     html = html.replace("{{" + k + "}}", v)
 assert "{{" not in html

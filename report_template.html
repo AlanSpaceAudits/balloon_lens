@@ -38,6 +38,10 @@ thead th{background:var(--panel);text-align:center}
 tbody th{text-align:left;font-weight:500}
 td.nm{text-align:center;color:var(--dim)}
 blockquote{margin:12px 0;padding:8px 16px;border-left:3px solid var(--line);color:var(--dim);max-width:78ch}
+h3{font-size:1.02rem;margin:26px 0 6px}
+figure{margin:18px 0}
+figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block}
+figcaption{color:var(--dim);font-size:.88rem;margin-top:5px;max-width:78ch}
 pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:.88rem}
 @media(max-width:760px){.thumbs{grid-template-columns:repeat(5,1fr)}}
 </style>
@@ -133,6 +137,28 @@ pre{background:var(--panel);padding:12px 14px;border-radius:6px;overflow-x:auto;
 </thead>
 <tbody>
 {{BAND}}</tbody></table></div>
+<h3>How the width is measured</h3>
+<ol>
+<li>The frame is converted to brightness (0 to 255) and blurred by 3 px.</li>
+<li>In one image column, the dark sky level is the lowest brightness in the column. The peak is the highest brightness in the 120 rows below the 50 % point of section 6.</li>
+<li>The 10 %, 50 % and 90 % points are the first rows, counted from the top, where the brightness reaches that fraction of the way from the sky level to the peak.</li>
+<li>Each point (column, row) is converted to a direction in space with the lens model of section 3: the distance r from the image centre gives the angle θ from the optical axis through <code>r = f (θ + k1 θ³ + k2 θ⁵)</code>.</li>
+<li>The elevation of a point is the angle between its direction and the plane of the fitted horizon circle, <code>arcsin(n · v)</code>, where n is the axis of the circle from section 6 and v is the direction.</li>
+<li>The width is the difference between two elevations in the same column.</li>
+</ol>
+<p>The figures show the frame at flight time 1:45:04 for each camera. The first figure of each pair shows the four levels traced across the frame. The second shows the brightness down the marked column, with the row and the elevation of each level.</p>
+<figure><img loading="lazy" src="site/img/band_levels_A.png" alt="Camera A frame with the 10, 50, 90 percent and peak levels traced"><figcaption>Camera A. The 10 %, 50 %, 90 % and peak rows in every 8th column. The step in the 10 % trace is the lens flare at the top of the frame.</figcaption></figure>
+<figure><img loading="lazy" src="site/img/band_profile_A.png" alt="Camera A brightness profile down one column"><figcaption>Camera A. Brightness down column x = {{AX}}. Bottom axis: elevation in degrees. Top axis: pixel row.</figcaption></figure>
+<figure><img loading="lazy" src="site/img/band_levels_B.png" alt="Camera B frame with the 10, 50, 90 percent and peak levels traced"><figcaption>Camera B, same flight time. Columns behind camera A's body and the case edge are not used.</figcaption></figure>
+<figure><img loading="lazy" src="site/img/band_profile_B.png" alt="Camera B brightness profile down one column"><figcaption>Camera B. Brightness down column x = {{BX}}.</figcaption></figure>
+<div class="tw"><table>
+<thead>
+<tr><th rowspan="2">Level in the marked column</th><th colspan="3">Camera A, x = {{AX}}</th><th colspan="3">Camera B, x = {{BX}}</th></tr>
+<tr><th>Brightness</th><th>Row</th><th>Elevation (°)</th><th>Brightness</th><th>Row</th><th>Elevation (°)</th></tr>
+</thead>
+<tbody>
+{{EXROWS}}</tbody></table></div>
+<p>Near the 50 % point, one pixel row is {{ADPP}}° in camera A and {{BDPP}}° in camera B.</p>
 <p>In the camera A clip at 2:00:34 the sun glare raises the sky level across the frame, and the 10 % point moves up with it.</p>
 
 <h2>8. Table edge test</h2>
@@ -163,6 +189,7 @@ calib.py          rotation-only self-calibration   -> calib_A.json, calib_B.json
 process.py        correction, stills, clips, horizon measurement -> results_*.json
 table_check.py    table edge measurement           -> table_check.json
 band.py           width of the brightness band     -> band.json
+band_figures.py   figures and example column       -> band_example.json
 build_report.py   builds this page</pre>
 </main>
 <script>
