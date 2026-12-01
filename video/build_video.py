@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v7.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v8.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -428,8 +428,12 @@ def main():
     add(own_clip, 'g7c', 201.5, 220.5)
     add(own_clip, 'g7d', 255.5, 270.5)
     add(own_clip, 'g7e', 293.5, 311.5)
-    add(slide, 'g8', 10, 'survey2', 'Curvature measured on the surface', 'No horizon. No camera.',
-        'This method uses lengths and angles measured on the ground.', 1500)
+    add(slide, 'g8', 16, 'survey2', 'Gauss, 1827', 'Curved or flat, from the surface itself',
+        'Gauss showed that measurements made on a surface give its curvature.\n'
+        'Measure the distances between points and the angles between them.\n'
+        'On a flat surface the angles of a triangle add to 180°.\n'
+        'On a curved surface they do not, and the excess gives the curvature.\n'
+        'This method does not use a horizon or a camera.', 1500)
     add(logo_card, 'l9', 4)
 
     lst = os.path.join(OUT, 'list.txt')
