@@ -7,7 +7,7 @@ SRC_V = os.path.join(ROOT, 'dl', 'main.mp4')
 SRC_A = os.path.join(ROOT, 'dl', 'main_audio.m4a')
 LOGO = '/home/alan/Pictures/ac_logo.png'
 OUT = os.path.join(HERE, 'parts'); os.makedirs(OUT, exist_ok=True)
-FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v6.mp4')
+FINAL = os.path.join(HERE, 'ACRG Review - Proposed Globular Evidence by Jack Gordon v7.mp4')
 FPS, BG = 30, '0x0d1117'
 ENC = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', str(FPS), '-g', '60',
        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2']
@@ -219,15 +219,15 @@ def bg_gauss():
     return ImageOps.colorize(ImageOps.grayscale(cover(im, (150, im.height - 760, 1400, im.height - 57))), (10, 16, 28), (105, 135, 165))
 
 
-def bg_survey():    # the plate of the 1879 junction, from the Four Peaks title frame
+def bg_survey(hi=True):    # the plate of the 1879 junction, from the Four Peaks title frame
     from PIL import Image
     f = os.path.join(OUT, 'fp_title.png')
     if not os.path.exists(f):
         run('-ss', '6', '-i', FOUR_PEAKS, '-frames:v', '1', '-vf', 'scale=1920:1080', f)
-    return cover(Image.open(f), (130, 300, 840, 700))
+    return cover(Image.open(f), (130, 300, 840, 700) if hi else (130, 60, 840, 460))
 
 
-BGS = {'grid': bg_grid, 'split': bg_split, 'circle': bg_circle, 'gauss': bg_gauss, 'survey': bg_survey,
+BGS = {'grid': bg_grid, 'split': bg_split, 'circle': bg_circle, 'gauss': bg_gauss, 'survey': bg_survey, 'survey2': lambda: bg_survey(False),
        'curve': lambda: cover(__import__('PIL.Image').Image.open(IMG('A_6300_after.jpg'))),
        'band': lambda: cover(__import__('PIL.Image').Image.open(IMG('A_6900_after.jpg')), (700, 450, 1340, 810)),
        'pair': lambda: cover(__import__('PIL.Image').Image.open(IMG('B_7230_after.jpg')))}
@@ -249,7 +249,7 @@ def fit_lines(d, text, path, size, maxw):
 def slide_art(name, bg, kicker, title, sub=''):
     """Background png and transparent text png for a section slide."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFont
-    im = BGS[bg](); dark = bg not in ('circle',)
+    im = BGS[bg]() if bg in BGS else cover(Image.open(IMG(bg))); dark = bg not in ('circle',)
     if dark:
         im = ImageEnhance.Brightness(im).enhance(0.55)
         shade = Image.linear_gradient('L').rotate(90).resize((1920, 1080))     # dark on the left, under the text
@@ -257,14 +257,14 @@ def slide_art(name, bg, kicker, title, sub=''):
     b = os.path.join(OUT, name + '_bg.png'); im.save(b)
     tx = Image.new('RGBA', (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(tx)
     f, lines = fit_lines(d, title.upper(), BEBAS, 170, 1150 if bg != 'circle' else 760)
-    fs = ImageFont.truetype(ROB, 46); h = 60 + 30 + 160 * len(lines) + (70 if sub else 0)
+    fs = ImageFont.truetype(ROB, 46); h = 60 + 30 + 160 * len(lines) + 68 * len(sub.split('\n')) * bool(sub)
     y = (1080 - h) // 2
     d.text((120, y), kicker.upper(), font=ImageFont.truetype(RCB, 50), fill=TEAL); y += 72
     d.rectangle([120, y, 300, y + 8], fill=TEAL); y += 30
     for ln in lines:
         d.text((120, y), ln, font=f, fill=(255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0)); y += 160
     if sub:
-        d.text((122, y + 14), sub, font=fs, fill=(215, 222, 230))
+        d.multiline_text((122, y + 14), sub, font=fs, fill=(225, 230, 236), spacing=20, stroke_width=2, stroke_fill=(0, 0, 0))
     t = os.path.join(OUT, name + '_tx.png'); tx.save(t)
     return b, t
 
@@ -358,8 +358,8 @@ def main():
                                 (4.1, 8.2, "Before correction, a straight line along the top of the frame bows by 106 px.")])
     add(pair, 'r1d', 'A_6300', 'B_6300', [(0, 4.1, "Both cameras at the same flight time. Top: as uploaded. Bottom: lens corrected."),
                                           (4.1, 8.2, "After correction the same curve is in both. The curve is in the scene, not in the lens.")])
-    add(card, 'r1e', 8, [('Card', "Claim 1 holds\\N\\N\\N"),
-                         ('Card2', "\\N\\NCamera A does not distort the image.\\NThe objection to the lens does not stand.")])
+    add(slide, 'r1e', 8, 'A_5400_after.jpg', 'Review of claim 1', 'Claim 1 holds',
+        'Camera A does not distort the image.\nThe objection to the lens does not stand.')
 
     # ---- claim 2, then its review
     add(slide, 'c2', 3.5, 'curve', 'Claim 2', 'The curve shows a globe')
@@ -398,14 +398,12 @@ def main():
     add(card, 'r2k', 14, [('Card', "What a test of shape from the horizon needs\\N\\N\\N\\N\\N\\N"),
                           ('Card2', "\\N\\NAn edge whose angle can be read to a few minutes of arc.\\N\\NAn altitude for every frame.\\N\\N"
                                     "The growth of the dip with altitude.\\N\\N{\\c&HFFFFFF&\\b1}This footage has a band about 6° wide and two stated altitudes.")])
-    add(card, 'r2l', 9, [('Card', "Claim 2 does not hold\\N\\N\\N"),
-                         ('Card2', "\\N\\NThe curve is the edge of a band of contrast reduction.\\NThe band does not show which surface is under it.")])
+    add(slide, 'r2l', 9, 'B_6900_after.jpg', 'Review of claim 2', 'Claim 2 does not hold',
+        'The curve is the edge of a band of contrast reduction.\nThe band does not show which surface is under it.')
 
     # ---- conclusion
-    add(slide, 'cc', 3.5, 'pair', 'ACRG Review', 'Conclusion')
-    add(card, 'cc1', 12, [('Card', "Conclusion\\N\\N\\N\\N\\N"),
-                          ('Card2', "\\N\\NThe camera does not distort the image. Claim 1 holds.\\N\\N"
-                                    "The footage records a band of contrast reduction.\\NIt does not determine the shape of the Earth.")])
+    add(slide, 'cc1', 12, 'pair', 'ACRG Review', 'Conclusion',
+        'The camera does not distort the image. Claim 1 holds.\nThe footage records a band of contrast reduction.\nIt does not determine the shape of the Earth.')
 
     # ---- what does measure shape
     add(slide, 'g0', 3.5, 'gauss', 'Gauss, 1827', 'Curvature measured on the surface')
@@ -430,7 +428,8 @@ def main():
     add(own_clip, 'g7c', 201.5, 220.5)
     add(own_clip, 'g7d', 255.5, 270.5)
     add(own_clip, 'g7e', 293.5, 311.5)
-    add(card, 'g8', 10, [('Card2', "This method uses lengths and angles measured on the ground.\\N\\NIt does not use a horizon, and it does not use a camera.")])
+    add(slide, 'g8', 10, 'survey2', 'Curvature measured on the surface', 'No horizon. No camera.',
+        'This method uses lengths and angles measured on the ground.')
     add(logo_card, 'l9', 4)
 
     lst = os.path.join(OUT, 'list.txt')
