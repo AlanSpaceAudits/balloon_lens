@@ -1,0 +1,4 @@
+dl/
+seg/
+*.log
+__pycache__/
