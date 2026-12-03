@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon Atmosphere Ray Tracer</title>
+<style>
+:root{--bg:#0d0f13;--panel:#161a21;--ink:#e6e6e6;--mut:#9aa0a6;--rule:#2a2f3a;--acc:#4dd0e1;--sun:#f2c94c;--glb:#6fcf97;--flt:#f48fb1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+header{padding:14px 18px 6px}
+h1{font-size:20px;margin:0 0 4px}
+header p{margin:0;color:var(--mut);max-width:1100px}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:10px 18px 18px}
+.ctl{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px;align-self:start}
+.ctl label{display:block;margin:10px 0 2px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.ctl input[type=range]{width:100%}
+.ctl .v{float:right;color:var(--ink);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:4px;margin-top:4px}
+.seg button{flex:1;background:#20252e;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:6px 4px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--acc);color:#002;border-color:var(--acc)}
+.view{position:relative;background:#000;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.view canvas{display:block;width:100%;height:auto}
+#ov{position:absolute;inset:0;pointer-events:none}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.plot{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px}
+.plot h3{margin:2px 4px 6px;font-size:13px;color:var(--mut);font-weight:500}
+.plot canvas{width:100%;height:auto;display:block}
+.read{margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.read div{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:3px 0}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin:8px 2px 0;font-size:12px;color:var(--mut)}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.notes{padding:0 18px 24px;color:var(--mut);max-width:1200px}
+.notes h2{color:var(--ink);font-size:16px;margin:18px 0 6px}
+.notes code{color:var(--ink)}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.plots{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Horizon Atmosphere Ray Tracer: sphere and plane</h1>
+<p>Every pixel is a ray cast from the camera through a layered atmosphere of air molecules and aerosol, with single scattering of sunlight and a shadow ray to the sun at every sample. The sphere and the plane use the same atmosphere, the same sun and the same camera. Only the surface the rays hit differs.</p>
+</header>
+<div class="wrap">
+<div class="ctl">
+  <label>Surface</label>
+  <div class="seg" id="mode"><button data-m="0" class="on">Sphere</button><button data-m="1">Plane</button><button data-m="2">Side by side</button></div>
+  <label>Camera height <span class="v" id="vh"></span></label><input id="h" type="range" min="0.002" max="40" step="0.001" value="35">
+  <label>Camera pitch <span class="v" id="vp"></span></label><input id="p" type="range" min="-30" max="10" step="0.05" value="-3">
+  <label>Horizontal field of view <span class="v" id="vf"></span></label><input id="f" type="range" min="5" max="120" step="0.5" value="90">
+  <label>Sun elevation <span class="v" id="vse"></span></label><input id="se" type="range" min="-8" max="60" step="0.1" value="8">
+  <label>Sun azimuth from view <span class="v" id="vsa"></span></label><input id="sa" type="range" min="-180" max="180" step="1" value="60">
+  <label>Aerosol vertical optical depth <span class="v" id="vta"></span></label><input id="ta" type="range" min="0" max="0.6" step="0.005" value="0.1">
+  <label>Ground albedo <span class="v" id="val"></span></label><input id="al" type="range" min="0" max="0.9" step="0.01" value="0.3">
+  <label>Exposure <span class="v" id="vex"></span></label><input id="ex" type="range" min="0.2" max="40" step="0.1" value="8">
+  <label>Ray samples <span class="v" id="vns"></span></label><input id="ns" type="range" min="32" max="256" step="8" value="128">
+  <div class="read" id="read"></div>
+</div>
+<div>
+  <div class="view"><canvas id="gl" width="1280" height="720"></canvas><canvas id="ov" width="1280" height="720"></canvas></div>
+  <div class="key"><span><i style="background:#fff"></i>level, 0°</span><span><i style="background:var(--glb)"></i>sphere geometric horizon, arccos(R ÷ (R + h))</span><span><i style="background:var(--flt)"></i>plane: ground contrast falls to 2% (τ = 3.9)</span></div>
+  <div class="plots">
+    <div class="plot"><h3>Brightness down the centre column against elevation (rendered, green channel)</h3><canvas id="pb" width="620" height="300"></canvas></div>
+    <div class="plot"><h3>Contrast of a black ground target, C = exp(−τ), against dip below level (550 nm)</h3><canvas id="pc" width="620" height="300"></canvas></div>
+  </div>
+</div>
+</div>
+<div class="notes">
+<h2>What is computed</h2>
+<p><b>Rays.</b> For each pixel a ray leaves a rectilinear camera at height h. It is marched through the atmosphere in steps that get longer with distance, to the ground or to the top of the atmosphere (100 km). On the sphere (R = 6,371 km) height is the distance from the centre minus R. On the plane, height is the vertical coordinate, and the atmosphere extends without limit sideways; rays that never reach the ground or the top are cut at 20,000 km.</p>
+<p><b>Atmosphere.</b> Air molecules: scattering coefficients 5.802, 13.558 and 33.1 × 10⁻³ km⁻¹ at sea level for red, green and blue, density falling as exp(−z ÷ 8 km). Aerosol: set by its vertical optical depth τ<sub>a</sub>, density falling as exp(−z ÷ 1.2 km), single-scattering albedo 0.9, Henyey-Greenstein phase with g = 0.76. Molecular phase: 3(1 + cos²θ) ÷ 16π.</p>
+<p><b>Light.</b> At every step a second ray is marched toward the sun to find how much sunlight reaches that point, and the light scattered toward the camera is added, reduced by the extinction between that point and the camera. The sun is at infinity in the same direction for both surfaces. The ground is a diffuse reflector lit by the sun through the atmosphere. Only single scattering is computed, so the sky is darker than real near twilight.</p>
+<p><b>Contrast panel.</b> For a black target on the ground seen against the horizon sky, Bohren and Fraser (1986) give the apparent contrast as C = −exp(−τ), where τ is the optical thickness of the sight line; the target is lost when |C| falls to 0.02, at τ = 3.9. The panel plots exp(−τ) at 550 nm for sight lines at each dip, for both surfaces, from the same atmosphere as the image.</p>
+<p><b>Overlay lines.</b> Level (0°) is drawn as the curve of zero elevation in the camera's projection. The sphere line is the geometric horizon, dip arccos(R ÷ (R + h)). The plane line is the dip at which the ground's contrast falls to 2%.</p>
+<h2>Sources</h2>
+<p>Bohren, C. F., & Fraser, A. B. (1986). At what altitude does the horizon cease to be visible? <i>American Journal of Physics</i>, 54(3), 222-227.</p>
+</div>
+<script>
+const R=6371, TOP=100, HR=8, HM=1.2;
+const BR=[5.802e-3,13.558e-3,33.1e-3];
+const $=id=>document.getElementById(id);
+const cv=$('gl'), gl=cv.getContext('webgl2',{preserveDrawingBuffer:true});
+const VS=`#version 300 es
+in vec2 p; void main(){gl_Position=vec4(p,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec4 uVP; uniform float uH,uPitch,uTanHalf,uGeom,uTauA,uAlb,uExp; uniform int uN;
+uniform vec3 uSun;
+out vec4 o;
+const float R=6371.,TOP=100.,HR=8.,HM=1.2,PI=3.14159265;
+const vec3 BR=vec3(5.802e-3,13.558e-3,33.1e-3);
+float BMs(){return 0.9*uTauA/HM;} float BMe(){return uTauA/HM;}
+vec3 C0(){return vec3(0.,0.,-R);}
+float alt(vec3 q){return uGeom<0.5?length(q-C0())-R:q.z;}
+vec2 sph(vec3 ro,vec3 rd,float r){vec3 oc=ro-C0();float b=dot(oc,rd),c=dot(oc,oc)-r*r,d=b*b-c;if(d<0.)return vec2(-1.);d=sqrt(d);return vec2(-b-d,-b+d);}
+// distance to exit (top or ground); returns x=dist, y=1 if ground
+vec2 seg(vec3 ro,vec3 rd){
+ if(uGeom<0.5){vec2 g=sph(ro,rd,R);if(g.x>0.)return vec2(g.x,1.);vec2 t=sph(ro,rd,R+TOP);return vec2(max(t.y,0.),0.);}
+ if(rd.z<-1e-7){float tg=-ro.z/rd.z;return vec2(min(tg,20000.),tg<20000.?1.:0.);}
+ if(rd.z>1e-7){return vec2(min((TOP-ro.z)/rd.z,20000.),0.);}
+ return vec2(20000.,0.);}
+vec2 odSun(vec3 q){ // optical depth along sun ray (rayleigh, mie density integrals)
+ vec2 s=seg(q,uSun); if(s.y>0.5) return vec2(1e9);
+ float L=s.x; vec2 od=vec2(0.); const int M=24;
+ for(int i=0;i<M;i++){float a=(float(i)+.5)/float(M);float t=L*a*a;float dt=L*(2.*a)/float(M);float z=max(alt(q+uSun*t),0.);od+=vec2(exp(-z/HR),exp(-z/HM))*dt;}
+ return od;}
+vec3 trans(vec2 od){return exp(-(BR*od.x+BMe()*od.y));}
+void main(){
+ vec2 fc=gl_FragCoord.xy-uVP.xy; if(fc.x<0.||fc.y<0.||fc.x>uVP.z||fc.y>uVP.w){discard;}
+ vec2 ndc=(fc/uVP.zw)*2.-1.; ndc.y*=uVP.w/uVP.z;
+ vec3 fw=vec3(cos(uPitch),0.,sin(uPitch)), rt=vec3(0.,-1.,0.), up=cross(rt,fw);
+ vec3 rd=normalize(fw+rt*ndc.x*uTanHalf+up*ndc.y*uTanHalf);
+ vec3 ro=vec3(0.,0.,uH);
+ vec2 s=seg(ro,rd); float L=s.x;
+ vec3 col=vec3(0.); vec2 od=vec2(0.);
+ float mu=dot(rd,uSun); float pR=3./(16.*PI)*(1.+mu*mu); float g=.76; float pM=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*mu,1.5));
+ for(int i=0;i<256;i++){ if(i>=uN)break;
+  float a=(float(i)+.5)/float(uN); float t=L*a*a; float dt=L*(2.*a)/float(uN);
+  vec3 q=ro+rd*t; float z=max(alt(q),0.);
+  vec2 d=vec2(exp(-z/HR),exp(-z/HM)); od+=d*dt*.5;
+  vec2 os=odSun(q);
+  vec3 Ts=os.x>1e8?vec3(0.):trans(os);
+  col+=trans(od)*Ts*(BR*d.x*pR+BMs()*d.y*pM)*dt;
+  od+=d*dt*.5;}
+ if(s.y>0.5){vec3 q=ro+rd*L; vec3 n=uGeom<0.5?normalize(q-C0()):vec3(0.,0.,1.);
+  float c=max(dot(n,uSun),0.); vec2 os=odSun(q+n*.01); vec3 Ts=os.x>1e8?vec3(0.):trans(os);
+  col+=trans(od)*uAlb/PI*c*Ts*PI;}
+ vec3 m=1.-exp(-uExp*col*4.); o=vec4(pow(m,vec3(1./2.2)),1.);}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+const U={};['uRes','uVP','uH','uPitch','uTanHalf','uGeom','uTauA','uAlb','uExp','uN','uSun'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+let mode=0;
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));draw();});
+const ids=['h','p','f','se','sa','ta','al','ex','ns'];
+ids.forEach(i=>$(i).oninput=()=>draw());
+const D=Math.PI/180;
+function P(){return{h:+$('h').value,p:+$('p').value*D,f:+$('f').value*D,se:+$('se').value*D,sa:+$('sa').value*D,ta:+$('ta').value,al:+$('al').value,ex:+$('ex').value,ns:+$('ns').value};}
+// CPU optical depth at 550 nm along a ray at elevation e (rad), both geometries
+function tauRay(h,e,geom,ta){
+ const dz=Math.sin(e), dx=Math.cos(e); let L, ground=false;
+ if(geom===0){const r0=R+h, b=r0*dz, c=r0*r0-R*R, d=b*b-c;
+  if(dz<0&&d>0&&(-b-Math.sqrt(d))>0){L=-b-Math.sqrt(d);ground=true;}
+  else{const c2=r0*r0-(R+TOP)**2,d2=b*b-c2;L=-b+Math.sqrt(d2);}}
+ else{if(dz<-1e-9){L=Math.min(-h/dz,20000);ground=L<20000;}else if(dz>1e-9)L=Math.min((TOP-h)/dz,20000);else L=20000;}
+ let od=0;const N=2000;
+ for(let i=0;i<N;i++){const a=(i+.5)/N,t=L*a*a,dt=L*2*a/N;const x=t*dx,z=h+t*dz;
+  const zz=geom===0?Math.hypot(x,R+z)-R:z;const zc=Math.max(zz,0);
+  od+=(BR[1]*Math.exp(-zc/HR)+ta/HM*Math.exp(-zc/HM))*dt;}
+ return{tau:od,ground};}
+function fadeDip(h,ta){ // plane: smallest dip where ground target contrast reaches 2%
+ let lo=1e-4,hi=89*D;for(let k=0;k<60;k++){const m=(lo+hi)/2;const r=tauRay(h,-m,1,ta);(r.tau>3.912)?lo=m:hi=m;}return lo;}
+function draw(){
+ const q=P();
+ $('vh').textContent=q.h<1?(q.h*1000).toFixed(0)+' m':q.h.toFixed(2)+' km';$('vp').textContent=(q.p/D).toFixed(2)+'°';$('vf').textContent=(q.f/D).toFixed(1)+'°';
+ $('vse').textContent=(q.se/D).toFixed(1)+'°';$('vsa').textContent=(q.sa/D).toFixed(0)+'°';$('vta').textContent=q.ta.toFixed(3);$('val').textContent=q.al.toFixed(2);$('vex').textContent=q.ex.toFixed(1);$('vns').textContent=q.ns;
+ const W=cv.width,H=cv.height;
+ gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ const sun=[Math.cos(q.se)*Math.cos(q.sa),-Math.cos(q.se)*Math.sin(q.sa),Math.sin(q.se)];
+ gl.uniform2f(U.uRes,W,H);gl.uniform1f(U.uH,q.h);gl.uniform1f(U.uPitch,q.p);gl.uniform1f(U.uTauA,q.ta);gl.uniform1f(U.uAlb,q.al);gl.uniform1f(U.uExp,q.ex);gl.uniform1i(U.uN,q.ns);gl.uniform3fv(U.uSun,sun);
+ const views=mode===2?[[0,0,W/2,H,0],[W/2,0,W/2,H,1]]:[[0,0,W,H,mode]];
+ for(const v of views){gl.uniform4f(U.uVP,v[0],v[1],v[2],v[3]);gl.uniform1f(U.uGeom,v[4]);
+  const hf=mode===2?Math.atan(Math.tan(q.f/2)/2*2):q.f/2; gl.uniform1f(U.uTanHalf,Math.tan(q.f/2));
+  gl.drawArrays(gl.TRIANGLES,0,3);}
+ overlay(q,views);plots(q,views);}
+function project(q,v,e,az){ // direction at elevation e, azimuth az (rad, 0 = view direction) -> canvas px
+ const d=[Math.cos(e)*Math.cos(az),-Math.cos(e)*Math.sin(az),Math.sin(e)];
+ const fw=[Math.cos(q.p),0,Math.sin(q.p)],rt=[0,-1,0],up=[-Math.sin(q.p),0,Math.cos(q.p)];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];const z=dot(d,fw);if(z<=1e-4)return null;
+ const t=Math.tan(q.f/2);const x=dot(d,rt)/z/t,y=dot(d,up)/z/t;
+ const W=v[2],H=v[3];return[v[0]+(x+1)/2*W,(cv.height-(v[1]+(y*W/H+1)/2*H))];}
+function overlay(q,views){
+ const o=$('ov').getContext('2d');o.clearRect(0,0,1280,720);o.lineWidth=2;
+ const gdip=Math.acos(R/(R+q.h)),fdip=fadeDip(q.h,q.ta);
+ for(const v of views){o.save();o.beginPath();o.rect(v[0],0,v[2],720);o.clip();
+  for(const [e,c,dash] of [[0,'#ffffff',[6,6]],[-gdip,'#6fcf97',[]],[-fdip,'#f48fb1',[3,4]]]){
+   o.strokeStyle=c;o.setLineDash(dash);o.beginPath();let s=false;
+   for(let a=-80;a<=80;a+=1){const p=project(q,v,e,a*D);if(!p){s=false;continue;}s?o.lineTo(p[0],p[1]):o.moveTo(p[0],p[1]);s=true;}o.stroke();}
+  o.restore();o.fillStyle='#fff';o.font='16px system-ui';o.setLineDash([]);
+  if(mode===2){o.fillText(v[4]===0?'Sphere':'Plane',v[0]+12,26);}}
+ $('read').innerHTML=`<div><span>Sphere geometric horizon dip</span><span>${(gdip/D).toFixed(2)}°</span></div><div><span>Sphere horizon distance</span><span>${(R*gdip).toFixed(0)} km</span></div><div><span>Plane 2% contrast dip</span><span>${(fdip/D).toFixed(2)}°</span></div><div><span>Plane 2% contrast distance</span><span>${(q.h/Math.tan(fdip)).toFixed(0)} km</span></div><div><span>Vertical τ at 550 nm</span><span>${(BR[1]*HR+q.ta).toFixed(3)}</span></div>`;}
+function elevOfRow(q,v,row){ // canvas row (top=0) at centre column -> elevation
+ const H=v[3],W=v[2];const y=((cv.height-row)-v[1])/H*2-1;const yy=y*H/W*Math.tan(q.f/2);return q.p+Math.atan(yy);}
+function plots(q,views){
+ // brightness profile
+ const c=$('pb'),x=c.getContext('2d');x.fillStyle='#161a21';x.fillRect(0,0,c.width,c.height);
+ const eMin=-12*D,eMax=4*D,X=e=>40+(e-eMin)/(eMax-eMin)*(c.width-50),Y=b=>c.height-25-b*(c.height-40);
+ axes(x,c,eMin,eMax,X,'elevation (°)',[0,1],'brightness');
+ const px=new Uint8Array(4);
+ for(const v of views){const col=Math.floor(v[0]+v[2]/2);x.strokeStyle=v[4]===0?'#6fcf97':'#f48fb1';x.lineWidth=2;x.beginPath();let s=false;
+  for(let r=0;r<cv.height;r+=2){gl.readPixels(col,cv.height-1-r,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const e=elevOfRow(q,v,r);if(e<eMin||e>eMax)continue;const b=px[1]/255;s?x.lineTo(X(e),Y(b)):x.moveTo(X(e),Y(b));s=true;}x.stroke();}
+ x.strokeStyle='#ffffff55';x.setLineDash([4,4]);x.beginPath();x.moveTo(X(0),15);x.lineTo(X(0),c.height-25);x.stroke();x.setLineDash([]);
+ // contrast
+ const d=$('pc'),y=d.getContext('2d');y.fillStyle='#161a21';y.fillRect(0,0,d.width,d.height);
+ const m0=0,m1=12*D,X2=m=>40+(m-m0)/(m1-m0)*(d.width-50),Y2=v=>d.height-25-v*(d.height-40);
+ axes(y,d,m0,m1,X2,'dip below level (°)',[0,1],'exp(−τ)');
+ for(const g of [0,1]){y.strokeStyle=g===0?'#6fcf97':'#f48fb1';y.lineWidth=2;y.beginPath();let s=false;
+  for(let m=0.02*D;m<=m1;m+=0.05*D){const r=tauRay(q.h,-m,g,q.ta);if(!r.ground){s=false;continue;}const v=Math.exp(-r.tau);s?y.lineTo(X2(m),Y2(v)):y.moveTo(X2(m),Y2(v));s=true;}y.stroke();}
+ y.strokeStyle='#ffffff88';y.setLineDash([4,4]);y.beginPath();y.moveTo(X2(m0),Y2(.02));y.lineTo(X2(m1),Y2(.02));y.stroke();y.setLineDash([]);y.fillStyle='#ccc';y.fillText('2% (τ = 3.9)',X2(m1)-80,Y2(.02)-5);}
+function axes(x,c,a,b,X,lab,yr,ylab){x.strokeStyle='#2a2f3a';x.fillStyle='#9aa0a6';x.font='11px system-ui';x.lineWidth=1;
+ for(let e=Math.ceil(a/D);e<=b/D;e+=2){x.beginPath();x.moveTo(X(e*D),10);x.lineTo(X(e*D),c.height-25);x.stroke();x.fillText(e+'°',X(e*D)-8,c.height-10);}
+ x.fillText(lab,c.width-130,22);x.save();x.translate(12,c.height/2+30);x.rotate(-Math.PI/2);x.fillText(ylab,0,0);x.restore();}
+const qm=new URLSearchParams(location.search).get('mode');if(qm!==null){const b=document.querySelector(`#mode button[data-m="${qm}"]`);if(b)b.click();}
+draw();
+</script>
+</body>
+</html>
